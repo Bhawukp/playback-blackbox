@@ -1,4 +1,4 @@
-// Builds the two files we ship, and stops the build if the package grows past its size limit.
+// Builds the files we ship, and stops the build if the package grows past its size limit.
 import { build } from "esbuild";
 import { readFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
@@ -10,6 +10,8 @@ const common = { entryPoints: ["src/index.ts"], bundle: true, minify: true, sour
 await Promise.all([
   // For apps with a bundler (Next.js, Vite and so on).
   build({ ...common, format: "esm", target: "es2020", outfile: "dist/index.js" }),
+  // Reads report files. Used by the report page, never by viewers.
+  build({ ...common, entryPoints: ["src/format.ts"], format: "esm", target: "es2022", outfile: "dist/format.js" }),
   // For a plain <script> tag and old TV browsers. Adds one global: PlaybackBlackbox.
   build({ ...common, format: "iife", globalName: "PlaybackBlackbox", target: "es2017", outfile: "dist/legacy.js" }),
 ]);

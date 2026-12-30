@@ -1,0 +1,214 @@
+.page {
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(28px, 5vw, 64px) max(16px, 3vw);
+}
+
+.page h1 {
+  font-size: clamp(32px, 4.4vw, 56px);
+}
+
+.page h2 {
+  font-size: 22px;
+}
+
+.page h3 {
+  margin: 28px 0 0;
+  font-size: 18px;
+}
+
+.page p {
+  color: var(--text);
+}
+
+.lede {
+  max-width: 60ch;
+  margin-top: 14px;
+  font-size: 19px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  margin-top: 36px;
+}
+
+.screen {
+  overflow: hidden;
+  border-radius: 16px;
+  background: #031114;
+  aspect-ratio: 1280 / 536;
+}
+
+.screen video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.page .credit {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.credit a {
+  color: inherit;
+}
+
+.steps {
+  display: grid;
+  gap: 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps p {
+  margin-top: 10px;
+  font-size: 16px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.buttons button {
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1.5px solid #4d8f97;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.buttons button:hover:enabled {
+  border-color: var(--ink);
+}
+
+.buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.buttons button[aria-pressed="true"] {
+  border-color: var(--ice);
+  background: var(--ice);
+  color: var(--bg);
+  opacity: 1;
+}
+
+.buttons .main {
+  border-color: var(--orange);
+  background: var(--orange);
+  color: var(--on-orange);
+}
+
+.check {
+  margin-top: 48px;
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.check h2 + p,
+.check h3 + p {
+  margin-top: 8px;
+}
+
+.check input {
+  max-width: 100%;
+  margin-top: 16px;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.check input::file-selector-button {
+  min-height: 46px;
+  margin-right: 14px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.page .good,
+.page .bad {
+  margin-top: 22px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.page .good {
+  color: #7fe0b4;
+}
+
+.page .bad {
+  color: #ff8fb0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 18px;
+  margin: 18px 0 0;
+}
+
+.facts dt {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.notes {
+  max-height: 420px;
+  margin: 14px 0 0;
+  padding: 6px 18px;
+  overflow: auto;
+  border-radius: 14px;
+  background: #031114;
+  list-style: none;
+  font-size: 15px;
+}
+
+.notes li {
+  display: grid;
+  grid-template-columns: 44px 76px minmax(0, 1fr);
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.notes time {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.notes span {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

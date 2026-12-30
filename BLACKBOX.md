@@ -2,7 +2,7 @@
 
 > **For the next agent: read [PLAN.md](./PLAN.md) first (locked, wins where files differ), then the
 > [Handoff](#handoff-start-here) section, then [DESIGN.md](./DESIGN.md).**
-> Owner: Bhawuk Pahuja (@Bhawukp). Last updated 30 Dec 2026: Phase 0 done.
+> Owner: Bhawuk Pahuja (@Bhawukp). Last updated 30 Dec 2026: Phase 1 done.
 
 ---
 
@@ -46,7 +46,8 @@ shows the cause. Full technical design: [DESIGN.md](./DESIGN.md).
 
 ### Status
 - ✅ **Phase 0, Foundations** (30 Dec 2026): workspaces, build, lint, unit, server and browser tests, CI, site shell.
-- ⏭️ **Next: Phase 1, Recorder**, after the owner has tried Phase 0.
+- ✅ **Phase 1, Recorder** (30 Dec 2026): Shaka and `<video>`, modes, memory, storage, redaction, report files, test page at `/lab`.
+- ⏭️ **Next: Phase 2, Report page**, after the owner has tried Phase 1.
 
 ### Decisions already made
 - Shaka Player is the reference adapter; `<video>` comes with it in Phase 1, and hls.js in Phase 6.

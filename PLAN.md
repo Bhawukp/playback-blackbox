@@ -174,7 +174,8 @@ JavaScript in the browser.
 | Upload when something breaks | Save at once, then add about 10 seconds of what follows | Shows whether it recovered |
 | Drop the oldest notes | Also write a summary of the current state at the start of what is kept | Otherwise a report can begin without knowing the quality or state |
 | Use Shaka response filters for requests | Use `downloadcompleted` and `downloadfailed` | Filters never see failed requests |
-| Every failed request is a failure | "Gave up retrying" (1010) and cancelled requests (7001) are not counted as extra failures | Avoids wrong evidence |
+| Every failed request is a failure | "Gave up retrying" (1010) and cancelled requests (7001) are not counted as extra failures. Requests that timed out are failures, although Shaka calls them "aborted" | Avoids wrong evidence |
+| Store the text of playlists | Store a short fingerprint and the size | Playlists are full of signed addresses, and none of the five rules needs the text |
 | Any buffering is a freeze | Loading after a jump is not a freeze | Avoids false alarms |
 | Send back with `Content-Encoding: gzip` | Send as a plain binary file, and unpack in the page | The browser would otherwise unpack it before our size guard |
 | Confidence from 0 to 1 | "4 of 4 checks agree", with the checks listed | A made-up decimal can't be explained |
@@ -205,13 +206,13 @@ commit, push, a short report to the owner, a request for a screen recording for 
 
 ### Phase 1: Recorder
 **Build**
-- [ ] Report format version 1, with a checker
-- [ ] The five-minute memory with a 2 MB limit
-- [ ] `createBlackbox`, `attach`, `report`, detach, and all four modes. Turning on by code arrives with the server in Phase 4
-- [ ] Shaka and `<video>` adapters
-- [ ] Remove secrets: cut the query from web addresses, mask parts that look like tokens, never store licence contents
-- [ ] Keep notes through a crash or reload, using the browser's IndexedDB
-- [ ] Without a server, `report()` saves a `.blackbox` file
+- [x] Report format version 1, with a checker
+- [x] The five-minute memory with a 2 MB limit
+- [x] `createBlackbox`, `attach`, `report`, detach, and all four modes. Turning on by code arrives with the server in Phase 4
+- [x] Shaka and `<video>` adapters
+- [x] Remove secrets: cut the query from web addresses, mask parts that look like tokens, never store licence contents
+- [x] Keep notes through a crash or reload, using the browser's IndexedDB
+- [x] Without a server, `report()` saves a `.blackbox` file
 
 **Tests:** old notes dropped in the right order, secrets removed, notes survive a reload, detach leaves nothing behind, an
 error inside Black Box never reaches the player.
@@ -220,6 +221,18 @@ error inside Black Box never reaches the player.
 or less), report size per minute.
 
 **Done when** the owner breaks a video on a test page and gets a valid file, with both Shaka and a plain `<video>`.
+
+**Measured on 30 Dec 2026** (laptop with Intel UHD graphics, `packages/recorder/measure.mjs`)
+| What | Result | Target |
+|---|---|---|
+| Package size, compressed | 5.0 KB | 8 KB or less |
+| Memory when completely full | 3.1 MB | 4 MB or less |
+| Report file | about 4 to 5 KB per minute of playback | none set |
+| One reading, normal speed | 0.2 ms | none set |
+| One reading, 4× slower processor | **0.8 to 0.9 ms, missed** | 0.2 ms or less |
+
+A reading happens twice a second, so the miss costs about 0.25% of a slowed processor. What is left is mostly the browser
+answering simple questions about the video. The owner decides whether to change the target.
 
 ### Phase 2: Report page
 **Build**

@@ -92,20 +92,26 @@ Every following line is an event `{ "t": <ms since startedAt, monotonic>, "k": "
 
 | Kind | When | Main fields |
 |---|---|---|
-| `state` | Player state change | `s`: loading, playing, paused, buffering, seeking, ended, error |
-| `sample` | Every 500 ms, including while frozen | `pos`, `bufAhead`, `bufBehind`, `br` (bps), `res`, `fps`, `dropped`, `decoded`, `bwEst`, `liveLat`, `rate`, `memMb` |
-| `abr` | Rendition switch | `from`, `to` (variant ids + bitrate/res), `reason` (abr, manual, startup) |
-| `net` | Each request finished/failed | `type` (manifest, segment, licence, key, init), `url` (redacted), `status`, `bytes`, `ms`, `ttfb`, `retry`, `err` |
-| `manifest` | Load and live refresh **when content changed** | `url`, `hash`, `body` (size-capped) or `same` (hash only) |
-| `drm` | Key system selected, licence request/response, key status | `ks`, `phase`, `status`, `keyStatuses` |
-| `error` | Player/media/EME error | `code`, `category`, `severity`, `msg`, `data` (trimmed) |
-| `input` | Key/remote press, visibility, fullscreen, PiP, seek by user | `key`, `action` |
-| `mark` | App breadcrumb | `name`, `data` (e.g. ad break start, channel change) |
+| `start` | First line, if older notes were dropped | `s`, `res`, `br`: what the player was doing at that moment |
+| `state` | The state changes | `s`: loading, playing, paused, buffering, ended, error. Waiting before the first picture is `loading` |
+| `sample` | Every 500 ms, including while frozen. Skipped while paused and unchanged | `pos`, `buf` (seconds saved ahead), `paused`, `res`, `dropped`, `decoded` |
+| `stats` | Every 5 s while playing (Shaka only, because asking is slow) | `bw` (network speed), `live` (delay behind live) |
+| `abr` | The quality changes | `from`, `res`, `br` |
+| `net` | A request finished or failed | `type` (playlist, video, audio, segment, licence, key, certificate, file), `url` (cleaned), `status`, `bytes`, `ms`, `err`, `cached`, `hash` (playlists) |
+| `gaveup` | The player stopped retrying | `type`, `url` |
+| `source`, `loaded` | A film was opened, and was ready | `url`; `live`, `ks` (key system) |
+| `drm` | Licence accepted, key status | `licence`, `keys` |
+| `error` | Player or browser error | `code`, `from`, `category`, `severity`, `msg` (cleaned) |
+| `seek` | A jump | `to` |
+| `stalled`, `gap` | The browser gets no data; Shaka skipped a hole | |
+| `page` | Tab hidden or visible, online or offline, page reloaded | `a` |
+| `report` | The viewer reported | |
 
 Rules:
 - Times use `performance.now()` offsets (monotonic); the header has one wall-clock anchor.
 - Unknown kinds must be ignored by the viewer (forward-compatible). Breaking changes bump `v`.
-- The schema is defined once in `packages/recorder` and exported as JSON Schema for the viewer's validator.
+- `playback-blackbox/format` reads and checks a file. It is a separate import, so viewers never download it.
+- One box follows one player at a time. A page with two players needs two boxes.
 
 ## 6. Ring buffer and size budget
 
@@ -128,7 +134,8 @@ hash and bodies have a cap.
 
 - **Triggers:** `box.report({ note })` in every mode except `off`. In `automatic` mode, also a fatal player error or a
   freeze longer than 8 s, with a limit per device. The notes are saved at once, then about 10 s more are added.
-- **Persistence:** the buffer is mirrored to IndexedDB every few seconds and on `visibilitychange: hidden` / `pagehide`.
+- **Persistence:** new notes are saved to IndexedDB every two seconds, after an error, and on `visibilitychange: hidden` /
+  `pagehide`. After a reload or a crash, the same tab carries on with the same recording.
   On the next start, pending recordings are uploaded and deleted after a successful 2xx.
 - **Why not upload on unload:** `fetch(..., { keepalive: true })` and `navigator.sendBeacon` cap in-flight bodies at about
   **64 KiB**, smaller than a recording. Unload only flushes to IndexedDB. Confirmed in the Fetch
