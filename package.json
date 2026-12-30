@@ -1,0 +1,31 @@
+{
+  "name": "playback-blackbox-repo",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run build:packages && npm run dev -w web",
+    "dev:server": "npm run dev -w server",
+    "build": "npm run build:packages && npm run build:site -w web",
+    "build:packages": "npm run build -w playback-blackbox && npm run build -w diagnose",
+    "lint": "eslint .",
+    "test": "npm run build:packages && node --test \"packages/*/tests/*.test.js\" \"apps/server/tests/*.test.js\"",
+    "test:e2e": "npm run test:e2e -w web"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.66.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.5.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.79.0"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24"
+  }
+}

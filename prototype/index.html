@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Black Box flight recorder</title>
+<meta name="claude:search" content="Product site for Playback Black Box, a tool that records what a web video player was doing so developers can find out why a video froze. Opens with a scroll-driven 3D story: pieces of a film fly to a screen, one goes missing, the picture freezes, and an orange flight recorder rewinds to the cause. Then a live demo where you break a real video and read the report, plus recording modes, privacy and install steps. Dark sea-green page with bright orange.">
+<meta name="description" content="Playback Black Box is a flight recorder for web video players. See what went wrong when a video froze, and how to fix it.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root{--bg:#05191d;--card:#0e2d33;--grey:#09242a;--deep:#031114;--ink:#effbfb;--soft:#94b5b9;--text:#c3dadc;--rule:#1f454c;--view:#123b43;--dev:#0a2a31;--ice:#a5ecf2;--orange:#ff5a1c;--red:#ff7a9f;--ok:#7fe0b4;--no:#160803}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:68px}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}img,video{max-width:100%;display:block}
+a{color:inherit}button,.btn{font:600 16px Archivo,system-ui,sans-serif;color:inherit;cursor:pointer;min-height:48px;border:0;border-radius:12px;background:none;padding:0 20px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}button:disabled{opacity:.45;cursor:default}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+.dark{background:var(--ink);color:#0c171b}.dark:hover{background:#fff}.line{box-shadow:inset 0 0 0 1.5px #4b626a}.line:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}.bl{background:var(--orange);color:var(--no)}.bl:hover{background:#ff7a45}
+header{position:fixed;inset:0 0 auto;z-index:5;transition:background .25s}header.solid{background:#05191df2;border-bottom:1px solid var(--rule)}header .w{display:flex;align-items:center;gap:6px;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;margin-right:auto;text-decoration:none}
+nav a{text-decoration:none;font-weight:500;padding:12px;border-radius:10px;font-size:16px}nav a:hover{background:var(--grey)}
+h1,h2{font-stretch:118%;font-weight:750;text-wrap:balance}h1{font-size:clamp(38px,5.4vw,78px);line-height:.98;letter-spacing:-.035em}
+h2{font-size:clamp(30px,3.9vw,54px);line-height:1.03;letter-spacing:-.03em}
+h3{font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.015em}
+.lede{font-size:clamp(18px,1.7vw,21px);line-height:1.5;color:var(--text);max-width:60ch;margin-top:16px;text-wrap:pretty}
+section{padding-block:clamp(56px,8vw,110px)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.v{background:var(--view)}.d{background:var(--dev);box-shadow:inset 0 0 0 1px var(--rule)}.who{font-weight:700;font-size:16px}.v .who{color:var(--ice)}.d .who{color:#ff9a70}
+.spin{width:44px;height:44px;border:4px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:s 1.1s linear infinite;display:block}@keyframes s{to{rotate:1turn}}
+.card{background:var(--card);border-radius:18px;padding:clamp(18px,2.4vw,28px)}.card svg{width:100%;height:auto;display:block;margin-block:14px 6px}
+.card p{color:var(--text)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,6vw,88px);align-items:center}
+#demo{background:var(--grey)}
+.track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:32px 0 18px}.track li{border-top:5px solid #26505a;padding-top:10px;font-weight:600;color:var(--soft)}.track li.on{border-color:var(--orange);color:var(--ink)}.track li.done{border-color:#8a3a1b}
+.lab{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px;align-items:start}
+.pane{border-radius:26px;padding:clamp(14px,2vw,24px)}#left{position:sticky;top:86px}
+.pane>.who{margin-bottom:12px;display:flex;justify-content:space-between;gap:12px}.pane>.who span{font-weight:500}
+.tv{position:relative;aspect-ratio:16/8.6;background:var(--deep);border-radius:16px;overflow:hidden}.tv video{width:100%;height:100%;object-fit:cover}
+.osd{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#17181dad;color:#fff;font-weight:600;text-align:center}.osd:empty{display:none}
+.guide{background:var(--card);border-radius:16px;padding:18px 20px;margin-top:14px}.guide p{margin-top:4px;color:var(--text);min-height:3.1em}.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.credit{font-size:14px;color:#a9cfd3;margin-top:12px}
+.meter{background:var(--card);border-radius:16px;padding:16px 18px}.meter p{display:flex;justify-content:space-between;gap:12px;font-weight:600}.meter b{font-variant-numeric:tabular-nums}
+.meter small,.tip{display:block;color:var(--soft);font-size:15px;line-height:1.45;margin-top:8px}
+.shape{position:relative;height:104px;margin-top:10px}.shape svg{position:absolute;inset:0;width:100%;height:100%}.shape text{font:13px Archivo,sans-serif;fill:var(--soft)}
+.shape input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}.shape:focus-within{outline:3px solid var(--orange);outline-offset:4px;border-radius:4px}
+#lines{margin-top:12px;background:var(--card);border-radius:16px;padding:8px 18px;height:272px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+#lines li,#moments button{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px}#lines li{padding:7px 0;border-top:1px solid var(--rule);font-size:16px}#lines time,#moments time{color:var(--soft);font-variant-numeric:tabular-nums}.bad{color:var(--red);font-weight:600}
+#rep h3{font-size:clamp(25px,2.7vw,32px);letter-spacing:-.03em;line-height:1.12}#rep .card p{margin-top:8px}#rep .card+.card{margin-top:12px}
+.fix{background:#143b2c;border-radius:12px;padding:13px 16px;color:#bdf0d6!important}
+#moments{margin-top:16px}#moments button{width:100%;text-align:left;justify-content:initial;font-weight:500;padding:9px 12px;min-height:46px}#moments button:hover{background:var(--grey)}#moments button[aria-current]{background:var(--ink);color:#0c171b}#moments button[aria-current] time{color:#40545b}
+#checks li{display:flex;gap:10px;padding:7px 0}#checks svg{flex:none;width:20px;height:20px;margin:3px 0 0}
+summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
+pre{margin:0;background:var(--deep);color:#e4edef;border-radius:14px;padding:18px;font:14.5px/1.65 ui-monospace,Consolas,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}#raw{max-height:280px;font-size:13px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px}.three>li{border-radius:24px;padding:26px;background:var(--grey)}.three p{margin-top:8px;color:var(--text)}.three b.t{display:block;margin-top:16px;font-size:16px}
+.priv{margin-top:clamp(56px,8vw,100px)}.list li{padding:12px 0;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;gap:18px}.list span{color:var(--soft);text-align:right}.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}.cols li{display:block}.cols h3{padding-bottom:8px}
+#install{background:var(--card)}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:28px 0 6px}.tabs button{background:#ffffff1a}.tabs button[aria-selected=true]{background:var(--ink);color:#0c171b}
+.inst>li{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(16px,4vw,56px);padding-block:26px;border-bottom:1px solid #2a555d}.inst li:last-child{border:0;padding-bottom:0}.inst p{margin-top:6px;color:var(--text)}
+.code{position:relative}.code button{position:absolute;right:8px;top:8px;min-height:44px;background:#2a3d44;color:#fff;font-size:14px;padding:0 13px}.code pre{padding-right:88px;min-height:60px}
+.soon{background:var(--grey);border-radius:14px;padding:14px 18px;margin-top:22px;max-width:70ch}
+.faq details{border-bottom:1px solid var(--rule);padding:8px 0}.faq summary{font-size:19px}.faq p{padding-bottom:14px;color:var(--text);max-width:70ch}
+footer{background:var(--orange);color:var(--no)}footer .w{padding-block:clamp(56px,8vw,110px) 34px}footer h2{font-size:clamp(40px,7vw,92px);max-width:12ch}footer .btn{background:var(--no);color:#fff}footer .btn+.btn{background:none;color:var(--no);box-shadow:inset 0 0 0 2px var(--no)}footer small{display:block;margin-top:64px;font-size:15px;max-width:80ch}footer :focus-visible{outline-color:var(--no)}
+[hidden]{display:none!important}
+@media(max-width:860px){nav a:not(.btn){display:none}.split,.lab,.three,.inst>li{grid-template-columns:minmax(0,1fr)}#left{position:static}.track li{font-size:14px;line-height:1.3}.three{gap:12px}#lines{height:226px}}
+@media(max-width:480px){.cols{grid-template-columns:minmax(0,1fr)}.btns button{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+
+#journey{position:relative;background:var(--bg)}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(60% 46% at 74% 44%,#1b6670,#0c3a42 45%,#05191d00 100%),linear-gradient(#05191d,#062126 60%,#031114)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}.ready canvas{opacity:1}
+.stage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%}.ready .stage>img{visibility:hidden}
+.stage::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#05191df0,#05191dd9 28%,#05191d00 54%),linear-gradient(0deg,#031114e6,#03111400 24%);pointer-events:none}
+.tag{position:absolute;left:0;top:0;z-index:1;opacity:0;background:#05191de0;border:1px solid #4d8f97;border-radius:9px;padding:5px 12px;font-weight:600;font-size:15px;white-space:nowrap}.tag.hot{background:#ff5486;color:#1d020a;border-color:#ff5486}.tag.org{background:var(--orange);color:var(--no);border-color:var(--orange)}
+.chaps{position:relative;z-index:2;margin-top:-100vh;margin-top:-100svh;pointer-events:none}.chaps section{min-height:145vh;min-height:145svh;padding-block:0;display:flex;align-items:center}.chaps section:first-child{min-height:100vh;min-height:100svh}
+.chaps section:not(:first-child){scroll-margin-top:calc(-22.5svh - 68px)}.chaps section>div{width:min(500px,100%);pointer-events:auto}.chaps section:first-child>div{width:min(580px,100%)}.chaps .lede{max-width:44ch}
+.ask{margin-top:20px}.ask li{padding:10px 0;border-top:1px solid #3b6e76;font-weight:600}.ask li:last-child{border-bottom:1px solid #3b6e76}
+.find{background:var(--orange);color:var(--no);border-radius:18px;padding:20px 22px;margin-top:22px}.find p{margin-top:6px}.find p+p{border-top:1px solid #16080355;margin-top:12px;padding-top:12px}
+.scrub{position:absolute;z-index:3;inset:auto 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom,0px))}.scrub .read{display:flex;justify-content:space-between;gap:16px;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}.scrub .read b{font-weight:750}
+.rail{position:relative;height:4px;background:#ffffff38;border-radius:2px;margin-top:12px}.rail i{position:absolute;inset:0;background:var(--orange);transform-origin:0 0;transform:scaleX(0);border-radius:2px}
+.scrub ol{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.scrub ol a{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:500;text-decoration:none;color:var(--text)}.scrub ol a:hover,.scrub ol a[aria-current]{color:#fff;font-weight:700}
+#product{padding-bottom:clamp(64px,8vw,120px)}
+@media(max-width:860px),(max-aspect-ratio:1/1){.stage::after{background:linear-gradient(180deg,#05191df0,#05191dd0 36%,#05191d00 56%),linear-gradient(0deg,#031114f2,#03111400 22%)}.chaps section{align-items:flex-start;padding-top:13svh}.chaps section:first-child{padding-top:96px}.chaps section>div,.chaps section:first-child>div{width:min(600px,100%)}.chaps section:not(:first-child)>div{background:#05191dd9;border-radius:20px;padding:18px;margin-inline:-6px}.chaps .lede{font-size:17px;margin-top:10px}.chaps section:not(:first-child){padding-top:calc(22.5svh + 84px)}.scrub ol{display:none}.scrub{padding-bottom:22px}.ask{margin-top:12px}.ask li{padding:7px 0}}
+@media(max-width:400px){.logo{font-size:15px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<header id="bar"><div class="w"><a class="logo" href="#top"><svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><path fill="#ff5a1c" d="M4 0h17a4 4 0 0 1 4 4v5h1a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z"/><path fill="#05191d" d="M9 5l8 5-8 5z"/></svg>Playback Black Box</a><nav aria-label="Page"><a href="#pieces">How it works</a><a href="#demo">Demo</a><a href="#product">Product</a><a href="#install">Install</a></nav></div></header>
+<main>
+<div id="journey"><div class="stage"><img src="still.jpg" alt=""><canvas id="scene" role="img" aria-label="3D scene: pieces of a film fly from a server to a viewer’s screen, with an orange recorder beside it"></canvas>
+<span class="tag" id="tserver" aria-hidden="true">Your server</span><span class="tag" id="tpiece" aria-hidden="true">Piece 7, two seconds of film</span><span class="tag hot" id="tlost" aria-hidden="true">Piece 10 not found (404)</span><span class="tag org" id="tbox" aria-hidden="true">Writing it all down</span>
+<div class="scrub"><div class="w"><p class="read"><span>Example film <b id="rclock">0:08</b></span><span>Saved ahead <b id="rsaved">8.0 s</b></span></p><div class="rail"><i id="rail"></i></div><ol id="stops" aria-label="Story"><li><a href="#top">Playing</a></li><li><a href="#pieces">Pieces</a></li><li><a href="#missing">Missing</a></li><li><a href="#frozen">Frozen</a></li><li><a href="#notes">Notes</a></li><li><a href="#cause">Cause</a></li></ol></div></div></div>
+<div class="chaps">
+<section id="top" class="w" data-stop><div><h1>Find out why the video froze</h1><p class="lede">Playback Black Box is a flight recorder for your video player. When a viewer has a problem, it shows you what went wrong and how to fix it.</p><div class="cta"><a class="btn bl" href="#demo">Break a real video</a><a class="btn line" href="#install">See how to install it</a></div></div></section>
+<section id="pieces" class="w" data-stop><div><h2>A video arrives in pieces</h2><p class="lede">Your player downloads small pieces of film, a few seconds before they’re needed. While they keep coming, everything looks fine.</p></div></section>
+<section id="missing" class="w" data-stop><div><h2>One piece never comes</h2><p class="lede">Piece 10 isn’t on the server. The player keeps asking for it. The picture still moves, because a few seconds were saved ahead.</p></div></section>
+<section id="frozen" class="w" data-stop><div><h2>Then the picture freezes</h2><p class="lede">All you hear is “it froze”. When you check, it works for you, and the evidence is gone.</p><ul class="ask"><li>Was it their internet, or our server?</li><li>Which part of the video failed?</li><li>What happened just before?</li></ul></div></section>
+<section id="notes" class="w" data-stop><div><h2>Black Box was taking notes</h2><p class="lede">Like the recorder on a plane, it sits beside your player and writes down what happens. The last five minutes stay on the viewer’s device until they tap “Report a problem”.</p></div></section>
+<section id="cause" class="w" data-stop><div><h2>Go back and see the cause</h2><div class="find"><h3>A piece of video was missing</h3><p>The server didn’t have piece 10. The viewer’s internet was fine.</p><p><b>Fix:</b> upload each piece before the playlist lists it.</p></div><div class="cta"><a class="btn line" href="#demo" style="background:#05191d">Now try it on a real player</a></div></div></section>
+</div></div>
+
+<section id="demo"><div class="w"><h2>Try it: break this video</h2><p class="lede">First you’re the viewer. Then you’re the developer reading the report. The video, the player and the notes are all real.</p>
+<ol class="track" id="track"><li>Watch</li><li>Break it</li><li>Report it</li><li>Read the report</li></ol>
+<div class="lab"><div class="pane v" id="left"><p class="who">The viewer’s screen<span id="clock"></span></p><div class="tv"><video id="v" muted playsinline poster="poster.jpg"></video><div class="osd" id="osd"><i class="spin"></i></div></div>
+<div class="guide" aria-live="polite"><h3 id="gt">Loading the video</h3><p id="gp">One moment.</p><div class="btns" id="faults"><button class="dark" data-f="missing" disabled>Delete a piece of the video</button><button class="dark" data-f="slow" disabled>Slow down the internet</button><button class="dark" data-f="offline" disabled>Cut the internet</button></div><div class="btns" id="after" hidden><button class="dark" id="play">Play it back</button><button class="line" id="again">Break it another way</button></div></div>
+<p class="credit">“Spring” by <a href="https://studio.blender.org/films/spring/">Blender Foundation</a>, CC BY 4.0. Cropped and shortened.</p></div>
+<div class="pane d" id="right"><p class="who"><b id="rt">Black Box, taking notes</b><span id="rs"></span></p>
+<div id="live"><div class="meter"><p>Video saved ahead<b id="n1">0.0 s</b></p><div class="shape"><svg id="w1" role="img" aria-label="Seconds of video saved ahead"></svg></div><small>Players download a few seconds ahead. If this reaches zero, the picture freezes.</small></div><ul id="lines" aria-label="Notes"></ul></div>
+<div id="rep" hidden><div class="card"><h3 id="title" tabindex="-1"></h3><p id="why"></p><p class="fix"><b>Fix:</b> <span id="fix"></span></p></div>
+<div class="card"><b>What happened</b><div class="shape"><svg id="w2" role="img" aria-label="Seconds of video saved ahead, over the recording"></svg><input type="range" id="pos" min="0" max="100" aria-label="Move through the recording"></div><div id="moments"></div><small class="tip">Pick a moment. The viewer’s screen shows it too.</small></div>
+<div class="card"><b>How we know</b><ul id="checks"></ul><details><summary>Show the full notes (<span id="cnt"></span>)</summary><pre id="raw" tabindex="0"></pre></details><div class="btns"><button class="bl" id="ticket">Copy as a bug ticket</button><button class="line" id="json">Copy full notes</button></div></div></div></div></div></div></section>
+
+<section id="product" class="w"><h2>You decide when notes are sent</h2><p class="lede">With 100 viewers or 100,000, you only receive the reports you asked for.</p>
+<ul class="three"><li><h3>When they report it</h3><p>Notes stay on the device until the viewer taps “Report a problem”.</p><b class="t">The default. Good for most apps.</b></li><li><h3>For one viewer</h3><p>Someone keeps having trouble? Switch it on for them with a link or a short code. It turns off after 48 hours.</p><b class="t">Good for TVs and rare bugs.</b></li><li><h3>Every serious failure</h3><p>Errors and long freezes are sent by themselves, with a limit per device.</p><b class="t">Good for test teams and new releases.</b></li></ul>
+<div class="split priv" style="align-items:start"><div><h2>Private by design</h2><div class="cols"><div><h3>Written down</h3><ul class="list"><li>Loaded and failed pieces</li><li>Video quality</li><li>Freezes and errors</li><li>Device and browser</li></ul></div><div><h3>Never recorded</h3><ul class="list"><li>The video or sound</li><li>The viewer’s screen</li><li>Cookies or passwords</li><li>Secret parts of web addresses</li></ul></div></div></div>
+<div><h2>Works with your player</h2><ul class="list" style="margin-top:22px"><li><b>Shaka Player</b><span>Full detail, used in the demo</span></li><li><b>hls.js</b><span>Nearly full, planned</span></li><li><b>Plain &lt;video&gt; tag</b><span>Basics, planned</span></li><li><b>Video.js, dash.js</b><span>Basics, planned</span></li><li><b>YouTube or Vimeo embeds</b><span>Not possible</span></li></ul></div></div></section>
+
+<section id="install"><div class="w"><h2>Add it to your code</h2><p class="lede">Choose what you use today. Your player and your videos stay the same.</p><p class="soon"><b>Preview:</b> the package isn’t released yet. This is how it will work. <a href="https://github.com/Bhawukp/playback-blackbox">Follow progress on GitHub</a></p>
+<div class="tabs" role="tablist" aria-label="Your player" id="tabs"></div>
+<ol class="inst"><li><div><h3>1. Install the package</h3><p>Your player isn’t included or replaced. You keep the one you have.</p></div><div class="code"><pre>npm install playback-blackbox</pre><button data-copy>Copy</button></div></li>
+<li><div><h3>2. Connect it to your player</h3><p id="t2"></p></div><div class="code"><pre id="c2" role="tabpanel" aria-label="Code for your player"></pre><button data-copy>Copy</button></div></li>
+<li><div><h3>3. Add a report button</h3><p>Put it near your video or in your help menu.</p></div><div class="code"><pre id="c3"></pre><button data-copy>Copy</button></div></li>
+<li><div><h3>4. Open the report</h3><p>Each report gets its own link, like the one you read in the demo. Paste it into your bug tracker.</p></div><a class="btn dark" href="#demo" style="justify-self:start;align-self:center">See a report in the demo</a></li></ol></div></section>
+
+<section class="w faq"><h2 style="margin-bottom:22px">Common questions</h2><details open><summary>Does the viewer have to make the problem happen again?</summary><p>No. The last five minutes are already on their device, so they can report it right after it happens.</p></details><details><summary>Will it slow down my video?</summary><p>It’s being built to stay small and out of the player’s way: the target is under 8 KB. Measured results will be shared before release.</p></details><details><summary>Do I need my own server?</summary><p>Yes, a small one. The project will include it, ready to run on your own Cloudflare account, which has a free plan. Your reports go to your database, not ours.</p></details><details><summary>Do you store my videos?</summary><p>No. Videos are never copied or uploaded. A report is a small text file about what the player did.</p></details><details><summary>How does it work out the cause?</summary><p>With fixed rules, not guesswork. For example: video pieces failed, but the server still answered, so the files are missing. Every answer lists its evidence.</p></details></section>
+</main>
+<footer><div class="w"><h2>Stop guessing why it froze</h2><div class="cta"><a class="btn" href="#demo">Break a real video</a><a class="btn" href="https://github.com/Bhawukp/playback-blackbox">View on GitHub</a></div><small>Open source, MIT licence. The 3D story is an illustration with example numbers. In the demo, the fault is added inside your browser, between the player and the video files. The player’s reaction, the notes and the report are real, and nothing is sent anywhere. Film: “Spring” by Blender Foundation, CC BY 4.0, cropped and shortened.</small></div></footer>
+<script type="module">
+/* The words are readable first; the 3D scene loads after them. */
+const $ = (i) => document.getElementById(i), root = $("journey"), links = [...$("stops").querySelectorAll("a")];
+const top = () => $("bar").classList.toggle("solid", scrollY > 40); addEventListener("scroll", top, { passive: true }); top();
+let last = -1;
+function onChange({ p, seconds, saved, freeze }) {
+  $("rclock").textContent = "0:" + String(Math.floor(seconds)).padStart(2, "0"); $("rsaved").textContent = saved < 0.15 ? "0.0 s, frozen" : saved.toFixed(1) + " s"; $("rail").style.transform = `scaleX(${Math.min(1, (p + 0.12) / 5.12)})`;
+  const i = Math.round(p); if (i !== last) { last = i; links.forEach((a, k) => (k === i ? a.setAttribute("aria-current", "step") : a.removeAttribute("aria-current"))); }
+}
+const begin = async () => { try { const { journey } = await import("./journey.js"); window.scene3d = await journey({ root, canvas: $("scene"), onChange, still: matchMedia("(prefers-reduced-motion:reduce)").matches, tags: { piece: $("tpiece"), lost: $("tlost"), box: $("tbox"), server: $("tserver") } }); } catch (e) { console.warn("3D scene unavailable, showing the still picture.", e.message); } };
+requestAnimationFrame(() => setTimeout(begin, 0));
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/shaka-player@5.3.6/dist/shaka-player.compiled.js"></script>
+<script type="module" src="app.js"></script>
+</body></html>

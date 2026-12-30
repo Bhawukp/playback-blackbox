@@ -1,0 +1,22 @@
+{
+  "name": "web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The website: product pages, live demo and report page. Deployed on Vercel.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "npm --prefix ../.. run build",
+    "build:site": "next build",
+    "start": "next start",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "diagnose": "*",
+    "next": "16.5.3",
+    "playback-blackbox": "*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

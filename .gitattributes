@@ -2,3 +2,5 @@
 *.png binary
 *.jpg binary
 *.gz binary
+*.svg text eol=lf
+*.mp4 binary

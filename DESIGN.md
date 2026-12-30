@@ -1,7 +1,7 @@
 # Playback Black Box: design
 
-> Status: **Draft v0** (29 Dec 2026), written before any code. Phase 0 turns this into v1 after the owner reviews it.
-> Items marked **[verify]** must be checked against current docs or a spike before they are relied on.
+> Status: **v1** (30 Dec 2026). [PLAN.md](./PLAN.md) holds the locked decisions and wins where the two differ.
+> Items marked **[verify]** are checked in the phase that needs them.
 
 ## 1. Context
 
@@ -45,7 +45,7 @@ wrong, and replays it as an explained timeline.
    └─ adapter ─► recorder core
                    ├─ ring buffer (memory, time + byte capped)
                    ├─ IndexedDB mirror (crash-safe, debounced)
-                   └─ triggers: fatal error | stall > N s | report() | sampled "healthy" session
+                   └─ triggers: report() | in automatic mode also fatal error, long freeze
                           │
                           ▼ gzip via CompressionStream (identity fallback), normal fetch
                  Ingest Worker (Cloudflare Workers Free)
@@ -67,16 +67,12 @@ in the viewer). The Worker never parses the recording body, so it fits the free 
 
 | Path | Contents | Language |
 |---|---|---|
-| `packages/recorder` | Core: schema, ring buffer, sampler, triggers, redaction, persistence, uploader | TypeScript |
-| `packages/adapter-shaka` | Shaka Player 5.x adapter (reference) | TypeScript |
-| `packages/adapter-hlsjs` | hls.js adapter | TypeScript |
-| `packages/adapter-html5` | `<video>` + Resource Timing adapter | TypeScript |
-| `packages/diagnose` | Pure detectors: timeline → findings | TypeScript |
-| `apps/ingest` | Cloudflare Worker + D1 migrations | TypeScript or JS |
-| `apps/viewer` | Next.js viewer, Bug Zoo, docs | JS + `jsconfig.json` (matches owner's other apps) |
+| `packages/recorder` | The npm package `playback-blackbox`: memory, sampler, modes, redaction, persistence, sending, and all player adapters | TypeScript |
+| `packages/diagnose` | Pure rules: notes → findings | TypeScript |
+| `apps/server` | Cloudflare Worker, and D1 migrations from Phase 4 | JS |
+| `apps/web` | Next.js: website, demo, report page, Bug Zoo, docs | JS + `jsconfig.json` |
 
-SDK packages compile to **ES2017** (old TV Chromium) plus a modern ESM build. npm names **[verify]** availability
-(`playback-blackbox`, or scoped `@bhawukp/blackbox-*`).
+SDK packages compile to **ES2017** (old TV Chromium) plus a modern ESM build. The npm name `playback-blackbox` was free on 30 Dec 2026.
 
 ## 5. Recording format (schema v1)
 
@@ -97,7 +93,7 @@ Every following line is an event `{ "t": <ms since startedAt, monotonic>, "k": "
 | Kind | When | Main fields |
 |---|---|---|
 | `state` | Player state change | `s`: loading, playing, paused, buffering, seeking, ended, error |
-| `sample` | Every 1 s while playing (configurable) | `pos`, `bufAhead`, `bufBehind`, `br` (bps), `res`, `fps`, `dropped`, `decoded`, `bwEst`, `liveLat`, `rate`, `memMb` |
+| `sample` | Every 500 ms, including while frozen | `pos`, `bufAhead`, `bufBehind`, `br` (bps), `res`, `fps`, `dropped`, `decoded`, `bwEst`, `liveLat`, `rate`, `memMb` |
 | `abr` | Rendition switch | `from`, `to` (variant ids + bitrate/res), `reason` (abr, manual, startup) |
 | `net` | Each request finished/failed | `type` (manifest, segment, licence, key, init), `url` (redacted), `status`, `bytes`, `ms`, `ttfb`, `retry`, `err` |
 | `manifest` | Load and live refresh **when content changed** | `url`, `hash`, `body` (size-capped) or `same` (hash only) |
@@ -114,28 +110,29 @@ Rules:
 ## 6. Ring buffer and size budget
 
 Defaults: keep the **last 5 minutes**, capped at **2 MB raw**. Oldest events are evicted first, except the header, the
-first `manifest` body and any `error`, which are pinned.
+first `manifest` body and any `error`, which are pinned. What is kept starts with a summary of the state at that moment.
 
-Estimate for 5 minutes of VOD/live at 1 Hz sampling (to be measured in Phase 1):
+Estimate for 5 minutes of VOD/live at 2 samples a second (to be measured in Phase 1):
 
 | Source | Count | Raw size |
 |---|---|---|
-| `sample` (~180 B) | 300 | ~54 KB |
+| `sample` (~180 B) | 600 | ~108 KB |
 | `net` segments (video + audio, 4 s segments, ~250 B) | ~150 | ~38 KB |
 | `manifest` live refreshes | ~100 refreshes, most unchanged → hash only | 1 full body + changed bodies, capped at 512 KB |
 | others | small | < 20 KB |
 
-Expected **~120–600 KB raw**, **~20–120 KB gzipped**. Live manifests dominate, which is why unchanged refreshes store only a
+Expected **~170–650 KB raw**, **~20–120 KB gzipped**. Live manifests dominate, which is why unchanged refreshes store only a
 hash and bodies have a cap.
 
 ## 7. Triggers, persistence and upload
 
-- **Triggers:** fatal player error; stall longer than `stallMs` (default 8 s); `blackbox.report({ note })`; optional
-  sampling of healthy sessions (`healthySampleRate`, default 0) so the eval has negatives.
+- **Triggers:** `box.report({ note })` in every mode except `off`. In `automatic` mode, also a fatal player error or a
+  freeze longer than 8 s, with a limit per device. The notes are saved at once, then about 10 s more are added.
 - **Persistence:** the buffer is mirrored to IndexedDB every few seconds and on `visibilitychange: hidden` / `pagehide`.
   On the next start, pending recordings are uploaded and deleted after a successful 2xx.
 - **Why not upload on unload:** `fetch(..., { keepalive: true })` and `navigator.sendBeacon` cap in-flight bodies at about
-  **64 KiB**, smaller than a recording. Unload only flushes to IndexedDB. **[verify]** the exact limits in the Fetch spec.
+  **64 KiB**, smaller than a recording. Unload only flushes to IndexedDB. Confirmed in the Fetch
+  standard on 30 Dec 2026.
 - **Upload:** normal `fetch` POST when the trigger fires, gzip via `CompressionStream("gzip")`; if unavailable (older TVs),
   send identity encoding. Retry with exponential backoff and jitter; give up after N attempts and keep it for the next start.
 - **De-duplication:** the client-generated `id` makes retries idempotent (`INSERT ... ON CONFLICT DO NOTHING`).
@@ -145,14 +142,15 @@ hash and bodies have a cap.
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | `POST` | `/v1/recordings` | `X-Blackbox-Key: <ingest key>` | Body: recording (gzip or identity). Metadata summary in a small header `X-Blackbox-Meta` (base64url JSON: id, trigger, player, device class, error code, duration). Returns `{ id, shareId }` |
-| `GET` | `/v1/recordings/:shareId` | none (unlisted link) | Returns the stored blob with its `Content-Encoding` so the viewer decompresses it |
+| `GET` | `/v1/recordings/:shareId` | none (unlisted link) | Returns the stored blob as plain binary. The page unpacks it, with a size guard |
 | `GET` | `/v1/projects/:projectId/recordings` | `Authorization: Bearer <admin key>` | Paged list of metadata, filters: trigger, player, device class, error code, date |
 | `DELETE` | `/v1/recordings/:shareId` | admin key | Manual deletion |
 
 - **Keys:** each project has a public, write-only **ingest key** (it ships in client code) and a secret **admin key**
   (hash stored). A leaked ingest key can only add recordings, and is rate-limited.
 - **Limits:** body ≤ **1.9 MB** (D1 BLOB limit is 2,000,000 bytes); 413 above. Per-key and per-IP rate limits
-  (**[verify]** the Workers Rate Limiting binding on the Free plan; fallback: a per-minute counter row in D1).
+  (the docs don't say whether the Workers Rate Limiting binding works on the Free plan; test it on the first deploy.
+  Fallback: a per-minute counter row in D1).
 - **CORS:** `POST` from any origin (SDK runs on customer sites); `GET` blob only from the viewer origin.
 - **Retention:** a daily Cron Trigger deletes recordings older than the project's TTL (default 14 days).
 - **Share IDs:** 128-bit random, base64url. Not derived from the client `id`.
@@ -184,7 +182,7 @@ A separate `chunks` table is only needed if recordings exceed 1.9 MB compressed;
 |---|---|---|
 | D1 database size | **500 MB** per database (5 GB per account, 10 databases) | ~4,000–25,000 recordings at 20–120 KB; TTL keeps it bounded |
 | D1 BLOB / row size | 2 MB | Hard cap on one recording |
-| D1 rows written | 100,000 / day | Roughly 20,000 uploads/day (an insert also writes its indexes) **[verify]** by measuring `meta.rows_written` |
+| D1 rows written | 100,000 / day | Plan for about 10,000 uploads/day (inserts also write indexes, and deletes count) **[verify]** by measuring `meta.rows_written` |
 | D1 rows read | 5 M / day | Listing must use the indexes, never full scans |
 | Workers requests | 100,000 / day | Plenty for a portfolio project |
 | Workers CPU | 10 ms / request | Never parse or decompress bodies in the Worker |
@@ -194,8 +192,8 @@ A separate `chunks` table is only needed if recordings exceed 1.9 MB compressed;
 
 Each adapter maps a player's own API to the schema. **[verify]** every event and method against the installed version.
 
-- **Shaka 5.x (reference):** `getNetworkingEngine().registerRequestFilter / registerResponseFilter` for `net` and
-  manifest bodies; events `buffering`, `adaptation`, `variantchanged`, `trackschanged`, `error`, `loaded`,
+- **Shaka 5.x (reference):** `downloadcompleted` and `downloadfailed` for `net` (filters never see failures; ignore
+  7001, and treat 1010 as "gave up", not as another failure), response filters only for manifest bodies; events `buffering`, `adaptation`, `variantchanged`, `trackschanged`, `error`, `loaded`,
   `manifestparsed`, `stalldetected`, `gapjumped`, `keystatuschanged`, `drmsessionupdate`; `getStats()` for `sample`.
 - **hls.js:** `MANIFEST_LOADED`, `LEVEL_LOADED`, `LEVEL_SWITCHED`, `FRAG_LOADED`, `ERROR`, `BUFFER_APPENDED`, `KEY_LOADED`.
 - **`<video>`:** media events (`waiting`, `stalled`, `playing`, `error`, `ratechange`, `seeking`), `getVideoPlaybackQuality()`,
@@ -216,14 +214,13 @@ Each adapter maps a player's own API to the schema. **[verify]** every event and
 
 ## 11. Viewer
 
-- Pages: `/` landing, `/r/[shareId]` recording, `/p` project list (admin key kept in local storage), `/zoo` Bug Zoo, `/docs`.
+- Pages: `/` website, `/r` open a file, `/r/[shareId]` a shared report, `/p` inbox (admin key kept in local storage), `/zoo`, `/docs`.
 - **Timeline:** aligned lanes for state, buffer (area), bitrate/resolution (steps), network waterfall, DRM, errors,
   inputs, marks. Dense lanes drawn on `<canvas>`; an accessible, virtualised event list mirrors the timeline for keyboard
   and screen-reader users. Brushing a range filters the list; selecting an event shows its raw JSON.
-- **Verdict bar:** the top finding, its confidence and "jump to evidence".
+- **Answer first:** the top finding, the checks behind it, and "jump to evidence".
 - **Device card** from the header. **Exports:** share link, JSON, Markdown ticket summary.
-- Identity: "cockpit instrument" (dark instrument panel, amber caution, one alert red, mono data type). Must not look like
-  StreamDoctor or MyFAST, and no generic AI-template look. Lighthouse ≥ 90 performance, 100 accessibility/BP/SEO.
+- Identity: PLAN.md section 2. Must not look like StreamDoctor or MyFAST, and no generic AI-template look. Lighthouse ≥ 90 performance, 100 accessibility/BP/SEO.
 
 ## 12. Diagnosis
 
@@ -232,7 +229,7 @@ Contract: `detect(timeline) => Finding[]`, pure and deterministic.
 type Finding = {
   id: string;                 // e.g. "segment-error-stall"
   severity: "critical" | "warning" | "info";
-  confidence: number;         // 0..1, from how many signals agree
+  checks: { ok: boolean; text: string }[]; // "4 of 4 checks agree", never a decimal
   title: string; explanation: string; fix: string;
   evidence: { t: number; eventIndex: number; note: string }[];
 };
@@ -268,7 +265,7 @@ Optional prose summary via Chrome's built-in Prompt API **[verify]** availabilit
 
 - Unit (`node:test`): ring buffer eviction and pinning, redaction, schema, triggers, uploader retry, every detector on
   fixture timelines.
-- Worker: local tests against Miniflare/`wrangler dev` **[verify]** current recommended tool; migrations applied in tests.
+- Worker: `createTestHarness` from Wrangler with `node:test`; migrations applied in tests.
 - e2e (Playwright on **real Google Chrome**, `channel: "chrome"`; bundled Chromium lacks H.264/AAC): record → upload →
   open share link → verdict shown, using Bug Zoo faults.
 - Device checks: Tizen and webOS emulators with the ES2017 build; Safari for native HLS.
@@ -284,9 +281,6 @@ Optional prose summary via Chrome's built-in Prompt API **[verify]** availabilit
 | Upload on `pagehide` with `sendBeacon` | Rejected | ~64 KiB body cap; IndexedDB + upload on next start instead |
 | Protobuf / binary format | Deferred | NDJSON + gzip is debuggable and close in size; revisit if budgets are missed |
 
-## 17. Open questions for the owner
+## 17. Open questions
 
-1. Final product and npm name.
-2. Public demo project: should anyone be able to list Bug Zoo recordings, or only open shared links?
-3. Default retention: 14 days?
-4. Should MyFAST send real viewer recordings in production (needs a consent line in MyFAST)?
+All answered. See PLAN.md section 1.

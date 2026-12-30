@@ -1,0 +1,17 @@
+{
+  "name": "diagnose",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Rules that turn a recording into a cause, with evidence. Used by the report page.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p . && esbuild src/index.ts --bundle --format=esm --target=es2022 --outfile=dist/index.js --log-level=warning"
+  }
+}

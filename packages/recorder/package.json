@@ -1,0 +1,29 @@
+{
+  "name": "playback-blackbox",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A flight recorder for web video players. Find out why the video froze.",
+  "license": "MIT",
+  "author": "Bhawuk Pahuja",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Bhawukp/playback-blackbox.git",
+    "directory": "packages/recorder"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./legacy": "./dist/legacy.js"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p . && node build.js"
+  }
+}
