@@ -50,17 +50,34 @@
   font-size: clamp(18px, 1.7vw, 21px);
 }
 
-.button {
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.button,
+.second {
   display: inline-flex;
   align-items: center;
   min-height: 48px;
-  margin-top: 26px;
   padding: 0 20px;
   border-radius: 12px;
   background: var(--orange);
   color: var(--on-orange);
   font-weight: 650;
   text-decoration: none;
+}
+
+.second {
+  border: 1.5px solid #4d8f97;
+  background: none;
+  color: var(--ink);
+}
+
+.second:hover {
+  border-color: var(--ink);
 }
 
 .button:hover {

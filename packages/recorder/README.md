@@ -56,6 +56,8 @@ It never writes down the video, the sound, the screen, cookies, licence contents
 
 ## Read a report
 
+Drop the file on the website's report page (`/r`). It is read in the browser and isn't uploaded. Or read it in code:
+
 ```js
 import { readReport } from "playback-blackbox/format";
 

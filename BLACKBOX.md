@@ -2,7 +2,7 @@
 
 > **For the next agent: read [PLAN.md](./PLAN.md) first (locked, wins where files differ), then the
 > [Handoff](#handoff-start-here) section, then [DESIGN.md](./DESIGN.md).**
-> Owner: Bhawuk Pahuja (@Bhawukp). Last updated 30 Dec 2026: Phase 1 done.
+> Owner: Bhawuk Pahuja (@Bhawukp). Last updated 30 Dec 2026: Phase 2 built.
 
 ---
 
@@ -47,7 +47,10 @@ shows the cause. Full technical design: [DESIGN.md](./DESIGN.md).
 ### Status
 - ✅ **Phase 0, Foundations** (30 Dec 2026): workspaces, build, lint, unit, server and browser tests, CI, site shell.
 - ✅ **Phase 1, Recorder** (30 Dec 2026): Shaka and `<video>`, modes, memory, storage, redaction, report files, test page at `/lab`.
-- ⏭️ **Next: Phase 2, Report page**, after the owner has tried Phase 1.
+- ✅ **Phase 2, Report page** (30 Dec 2026): `/r` opens a report file: answer, drawn screen, timeline, full notes, bug ticket.
+  `packages/diagnose/src/story.ts` turns notes into plain facts. Waiting for the owner's test with one real person.
+- ⏭️ **Next: Phase 3, Diagnosis**, after the owner has tried Phase 2. Note that Shaka's `error` state is often written while saved
+  video still plays, so a rule must look at the readings, not only at the state.
 
 ### Decisions already made
 - Shaka Player is the reference adapter; `<video>` comes with it in Phase 1, and hls.js in Phase 6.

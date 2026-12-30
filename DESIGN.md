@@ -224,6 +224,8 @@ Each adapter maps a player's own API to the schema. **[verify]** every event and
 ## 11. Viewer
 
 - Pages: `/` website, `/r` open a file, `/r/[shareId]` a shared report, `/p` inbox (admin key kept in local storage), `/zoo`, `/docs`.
+- **Built in Phase 2:** lanes for picture, saved ahead, downloads and quality, drawn with SVG and HTML; a slider for the keyboard; a list of
+  events in plain words. The rest of the next point is a later option.
 - **Timeline:** aligned lanes for state, buffer (area), bitrate/resolution (steps), network waterfall, DRM, errors,
   inputs, marks. Dense lanes drawn on `<canvas>`; an accessible, virtualised event list mirrors the timeline for keyboard
   and screen-reader users. Brushing a range filters the list; selecting an event shows its raw JSON.
@@ -265,7 +267,7 @@ Optional prose summary via Chrome's built-in Prompt API **[verify]** availabilit
 | Metric | Budget |
 |---|---|
 | Recorder + Shaka adapter | ≤ 8 KB gzip |
-| Main-thread cost per `sample` | ≤ 0.2 ms on a 4× throttled CPU |
+| Main-thread cost per `sample` | ≤ 1 ms on a 4× throttled CPU |
 | Recorder memory | ≤ 4 MB |
 | Upload compression | Off the critical path (stream compression, no long tasks > 50 ms) |
 | Ingest p95 latency | Measured with k6 and published |

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { VERSION } from "playback-blackbox";
 import still from "./still.jpg";
 import styles from "./page.module.css";
@@ -17,9 +18,14 @@ export default function Home() {
           A flight recorder for your video player. When a viewer has a problem, it shows you what went wrong and how to fix
           it.
         </p>
-        <a className={styles.button} href={REPO}>
-          Follow progress on GitHub
-        </a>
+        <div className={styles.buttons}>
+          <Link className={styles.button} href="/r#example">
+            See an example report
+          </Link>
+          <a className={styles.second} href={REPO}>
+            Follow progress on GitHub
+          </a>
+        </div>
         <p className={styles.status}>
           Being built in the open. The npm package isn’t released yet (version {VERSION}).
         </p>

@@ -2,8 +2,8 @@
 
 A flight recorder for web video players. When a viewer says "it froze", you see what went wrong and how to fix it.
 
-> **Status:** early build. The recorder works with Shaka Player and plain `<video>`, and saves reports as files. The npm
-> package isn't released yet. The [plan](./PLAN.md) shows what is done and what is next.
+> **Status:** early build. The recorder works with Shaka Player and plain `<video>`, saves reports as files, and the
+> website opens them. The npm package isn't released yet. The [plan](./PLAN.md) shows what is done and what is next.
 
 ## How it will work
 
@@ -25,7 +25,7 @@ box.report();       // from your "Report a problem" button
 | Folder | What it is |
 |---|---|
 | [packages/recorder](./packages/recorder) | The npm package, `playback-blackbox` |
-| [packages/diagnose](./packages/diagnose) | Rules that turn a recording into a cause |
+| [packages/diagnose](./packages/diagnose) | Turns a recording into plain facts, and later into a cause |
 | [apps/web](./apps/web) | The website, on Next.js |
 | [apps/server](./apps/server) | The small server that stores reports, on Cloudflare Workers |
 | [prototype](./prototype) | The design prototype. A reference, never deployed |
@@ -36,7 +36,7 @@ You need [Node 24](https://nodejs.org) and Google Chrome.
 
 ```bash
 npm install
-npm run dev        # the website, at http://localhost:3000, and the recorder test page at /lab
+npm run dev        # the website, at http://localhost:3000, the recorder test page at /lab, the report page at /r
 npm test           # unit and server tests
 npm run test:e2e   # the website in real Chrome
 npm run lint

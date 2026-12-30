@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { createBlackbox } from "playback-blackbox";
 import { setFault, startNetwork } from "./network";
 import { startShaka, startVideo } from "./players";
-import ReportCheck from "./ReportCheck";
 import styles from "./lab.module.css";
 
 /* This is all the Black Box code a customer writes: make a box, attach the player, report. */
@@ -117,10 +117,15 @@ export default function Lab() {
             </div>
             <p>You can report even without a freeze, or after reloading the page. The last five minutes are kept.</p>
           </li>
+          <li>
+            <h2>Read it</h2>
+            <p>Your browser saved a file ending in “.blackbox”. Drop it on the report page.</p>
+            <div className={styles.buttons}>
+              <Link href="/r">Go to the report page</Link>
+            </div>
+          </li>
         </ol>
       </div>
-
-      <ReportCheck />
     </main>
   );
 }

@@ -28,3 +28,6 @@ export const rules: Rule[] = [];
 export function diagnose(notes: readonly Note[], using: readonly Rule[] = rules): Finding[] {
   return using.map((rule) => rule(notes)).filter((finding) => finding !== null);
 }
+
+export { duration, lookAt, tellStory } from "./story.ts";
+export type { Download, Moment, Reading, Sight, Span, Story } from "./story.ts";

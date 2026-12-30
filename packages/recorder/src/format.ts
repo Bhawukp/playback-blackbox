@@ -26,6 +26,10 @@ export interface Report {
 }
 
 const LIMIT = 10_000_000;
+/** Five minutes is about 2,000 notes. */
+const MOST_NOTES = 50_000;
+/** Three years, in milliseconds. Later than that isn't a recording. */
+const LATEST = 1e11;
 const TOO_BIG = "This file is too big to be a Black Box report.";
 const NOT_OURS = "This isn't a Black Box report.";
 
@@ -40,6 +44,9 @@ const NEEDS: Record<string, Record<string, "string" | "number">> = {
   page: { a: "string" },
 };
 
+/** JSON can hold `1e999`, which becomes Infinity. */
+const is = (value: unknown, type: "string" | "number") => typeof value === type && (type === "string" || Number.isFinite(value));
+const isTime = (t: unknown): t is number => typeof t === "number" && t >= 0 && t <= LATEST;
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const parse = (line: string): unknown => {
   try {
@@ -64,21 +71,28 @@ export function parseReport(text: string): Report {
     isObject(device) &&
     isObject(trigger) &&
     typeof trigger.type === "string" &&
-    typeof trigger.t === "number";
+    isTime(trigger.t);
   if (!good) throw new Error("The first line of this report is damaged.");
 
   const notes: Note[] = [];
   const problems: string[] = [];
-  rest.forEach((line, i) => {
-    if (!line) return;
+  for (const [i, line] of rest.entries()) {
+    if (!line) continue;
+    if (notes.length + problems.length >= MOST_NOTES) {
+      problems.push(`This report has more than ${MOST_NOTES} lines. The rest was skipped.`);
+      break;
+    }
     const note = parse(line);
     const where = `Line ${i + 2}`;
-    if (!isObject(note) || typeof note.t !== "number" || !(note.t >= 0) || typeof note.k !== "string") return void problems.push(`${where} isn't a note.`);
+    if (!isObject(note) || !isTime(note.t) || typeof note.k !== "string") {
+      problems.push(`${where} isn't a note.`);
+      continue;
+    }
     const needs = Object.hasOwn(NEEDS, note.k) ? NEEDS[note.k]! : {};
-    const missing = Object.keys(needs).find((field) => typeof note[field] !== needs[field]);
-    if (missing) return void problems.push(`${where} (${note.k}) has no valid "${missing}".`);
-    notes.push(note as Note);
-  });
+    const missing = Object.keys(needs).find((field) => !is(note[field], needs[field]!));
+    if (missing) problems.push(`${where} (${note.k}) has no valid "${missing}".`);
+    else notes.push(note as Note);
+  }
   notes.sort((a, b) => a.t - b.t);
   return { header: header as unknown as Header, notes, problems };
 }

@@ -37,3 +37,15 @@ test("a small file that unpacks into a huge one is refused", async () => {
   assert.ok(bomb.length < 100_000);
   await assert.rejects(readReport(new Blob([bomb])), /too big/);
 });
+
+test("impossible numbers are refused, because a page would draw them", () => {
+  const lines = ['{"t":1e999,"k":"x"}', '{"t":1e300,"k":"x"}', '{"t":1,"k":"sample","pos":1e999,"buf":1}'];
+  assert.deepEqual(parseReport(file(header, ...lines)).notes, []);
+  assert.throws(() => parseReport(file({ ...header, trigger: { type: "report", t: 1e300 } })), /damaged/);
+});
+
+test("a report with far too many lines is cut short", () => {
+  const { notes, problems } = parseReport(file(header, ...Array(60_000).fill('{"t":1,"k":"x"}')));
+  assert.equal(notes.length, 50_000);
+  assert.match(problems[0], /more than 50000 lines/);
+});

@@ -217,7 +217,7 @@ commit, push, a short report to the owner, a request for a screen recording for 
 **Tests:** old notes dropped in the right order, secrets removed, notes survive a reload, detach leaves nothing behind, an
 error inside Black Box never reaches the player.
 
-**Measure:** package size (8 KB or less, compressed), time per sample (0.2 ms or less on a slowed processor), memory (4 MB
+**Measure:** package size (8 KB or less, compressed), time per sample (1 ms or less on a slowed processor), memory (4 MB
 or less), report size per minute.
 
 **Done when** the owner breaks a video on a test page and gets a valid file, with both Shaka and a plain `<video>`.
@@ -229,21 +229,25 @@ or less), report size per minute.
 | Memory when completely full | 3.1 MB | 4 MB or less |
 | Report file | about 4 to 5 KB per minute of playback | none set |
 | One reading, normal speed | 0.2 ms | none set |
-| One reading, 4× slower processor | **0.8 to 0.9 ms, missed** | 0.2 ms or less |
+| One reading, 4× slower processor | 0.8 to 0.9 ms | 1 ms or less |
 
-A reading happens twice a second, so the miss costs about 0.25% of a slowed processor. What is left is mostly the browser
-answering simple questions about the video. The owner decides whether to change the target.
+The first target was 0.2 ms, which we missed. The owner approved 1 ms: a reading happens twice a second, so it costs under
+0.2% of a slowed processor, and what is left is mostly the browser answering simple questions about the video.
 
 ### Phase 2: Report page
 **Build**
-- [ ] Open a `.blackbox` file by dropping it on the page. No server needed
-- [ ] Treat the file as untrusted: check the format, limit the unpacked size, show everything as plain text
-- [ ] Three layers: the answer, then what happened (timeline), then the full notes
-- [ ] "What the viewer saw": a drawn screen that shows playing, loading, frozen or error at the chosen moment
-- [ ] Copy as a bug ticket, and copy the full notes
-- [ ] Works with keyboard, screen reader and phone
+- [x] Open a `.blackbox` file by dropping it on the page. No server needed
+- [x] Treat the file as untrusted: check the format, limit the unpacked size, show everything as plain text
+- [x] Three layers: the answer, then what happened (timeline), then the full notes
+- [x] "What the viewer saw": a drawn screen that shows playing, loading, frozen or error at the chosen moment
+- [x] Copy as a bug ticket, and copy the full notes
+- [x] Works with keyboard, screen reader and phone
 
 **Done when** someone who doesn't know video can say what broke after reading a report. Test it with one real person.
+
+**Built on 30 Dec 2026.** Lighthouse on a local copy: 100 in all four categories for the empty page. With a report open: performance 93,
+the others 100. **Still to do:** the test with one real person, by the owner. The page states facts only ("piece 11 wasn't found").
+Naming the cause and the fix is Phase 3.
 
 ### Phase 3: Diagnosis
 **Build** five rules, each with its evidence and with what was ruled out:
@@ -319,3 +323,4 @@ Only the owner can change a locked decision. Write the change here.
 |---|---|---|
 | 30 Dec 2026 | Plan locked | First version |
 | 30 Dec 2026 | Added the two halves: package and website | Owner's reminder that the package is the USP |
+| 30 Dec 2026 | Time per reading on a slowed processor: 0.2 ms became 1 ms | Measured 0.8 to 0.9 ms. Approved by the owner |

@@ -49,9 +49,11 @@ test("Shaka: missing pieces are in the report", async ({ page }) => {
   expect(notes.filter((n) => n.k === "sample" && n.t > froze).length).toBeGreaterThan(1);
   console.log(`Shaka report: ${notes.length} notes, ${bytes.length} bytes, ${Math.round(notes.at(-1).t / 1000)} s`);
 
-  // The same file, checked on the page.
-  await page.getByLabel("Report file").setInputFiles(path);
-  await expect(page.getByText("This is a valid report")).toBeVisible();
+  // The same file, on the report page.
+  await page.getByRole("link", { name: "Go to the report page" }).click();
+  await page.getByLabel("Choose a file").setInputFiles(path);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The video froze and didn’t come back");
+  await expect(page.getByText(/video piece \d+ wasn’t found \(404\)/).first()).toBeVisible();
 });
 
 test("Shaka: a lost connection is in the report", async ({ page }) => {
@@ -100,10 +102,6 @@ for (const width of [390, 760, 1280]) {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.setViewportSize({ width, height: 900 });
     await open(page);
-    await playedFor(page, 7);
-    const { path } = await report(page);
-    await page.getByLabel("Report file").setInputFiles(path);
-    await expect(page.getByText("This is a valid report")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
     await page.screenshot({ path: info.outputPath(`lab-${width}.png`), fullPage: true });
