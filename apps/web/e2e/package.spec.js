@@ -1,6 +1,8 @@
 // The package alone, from a script tag, on an empty page. No website code is involved.
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { readReport } from "playback-blackbox/format";
 
 const path = fileURLToPath(new URL("../../../packages/recorder/dist/legacy.js", import.meta.url));
 
@@ -155,4 +157,27 @@ test("a paused video doesn't fill the memory, and a frozen one is still written 
   });
   expect(count.paused).toBe(1);
   expect(count.frozen).toBeGreaterThanOrEqual(5);
+});
+
+test("the very last note before a reload is kept, once", async ({ page }) => {
+  await page.evaluate(() => {
+    const player = fakePlayer();
+    PlaybackBlackbox.createBlackbox().attach(player);
+    // The reload starts in the same moment, before anything can be written to the database.
+    player.dispatchEvent(new Event("gapjumped"));
+    location.reload();
+  });
+  await page.waitForFunction(() => !window.PlaybackBlackbox);
+  await page.waitForLoadState();
+  await page.addScriptTag({ path });
+  const waiting = page.waitForEvent("download");
+  await page.evaluate(() => {
+    const player = Object.assign(new EventTarget(), { getMediaElement: () => null, getStats: () => ({}), isBuffering: () => false, isLive: () => false });
+    const box = PlaybackBlackbox.createBlackbox();
+    box.attach(player);
+    return box.report();
+  });
+  const { notes, problems } = await readReport(new Blob([await readFile(await (await waiting).path())]));
+  expect(problems).toEqual([]);
+  expect(notes.map((note) => note.k)).toEqual(["gap", "page", "report"]);
 });

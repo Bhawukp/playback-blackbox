@@ -135,7 +135,9 @@ hash and bodies have a cap.
 - **Triggers:** `box.report({ note })` in every mode except `off`. In `automatic` mode, also a fatal player error or a
   freeze longer than 8 s, with a limit per device. The notes are saved at once, then about 10 s more are added.
 - **Persistence:** new notes are saved to IndexedDB every two seconds, after an error, and on `visibilitychange: hidden` /
-  `pagehide`. After a reload or a crash, the same tab carries on with the same recording.
+  `pagehide`. While a page closes, the database may drop
+  a write, so the newest notes also go to `sessionStorage`. After a reload or a crash, the same tab carries on with the same
+  recording. A crash can lose the last two seconds.
   On the next start, pending recordings are uploaded and deleted after a successful 2xx.
 - **Why not upload on unload:** `fetch(..., { keepalive: true })` and `navigator.sendBeacon` cap in-flight bodies at about
   **64 KiB**, smaller than a recording. Unload only flushes to IndexedDB. Confirmed in the Fetch

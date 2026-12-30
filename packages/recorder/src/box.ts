@@ -17,6 +17,22 @@ const AFTER_MS = 10_000;
 const REPORTS_PER_DAY = 5;
 const nothing = () => {};
 
+/** The database may lose a write while the page is closing. This small, instant storage doesn't. */
+function stash(slot: string, lines: Line[]): void {
+  try {
+    sessionStorage.setItem(slot + ":last", JSON.stringify(lines));
+  } catch {
+    /* Blocked or full: the last two seconds may be lost. */
+  }
+}
+function unstash(slot: string): Line[] {
+  try {
+    return JSON.parse(sessionStorage.getItem(slot + ":last") ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
 let boxes = 0;
 
 const newId = () =>
@@ -152,7 +168,13 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
     clock = performance.now() - (Date.now() - recording.startedAt);
     if (!recording.old) return;
     rec.note("page", { a: "reload" });
-    restored = loadNotes(recording.id).then((lines) => memory.restore(lines), nothing);
+    const last = unstash(slot);
+    restored = loadNotes(recording.id)
+      .catch((): Line[] => [])
+      .then((lines) => {
+        const known = new Set(lines.map((line) => line.text));
+        memory.restore([...lines, ...last.filter((line) => !known.has(line.text))]);
+      });
   }
 
   function choose(target: object): Adapter | undefined {
@@ -196,7 +218,8 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
             if (document.visibilityState === "hidden") save();
           }
         });
-        const leave = safe(() => {
+        const leave = safe((event?: Event) => {
+          if (event) stash(slot, unsaved);
           save();
           finishAuto?.();
         });

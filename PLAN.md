@@ -225,7 +225,7 @@ or less), report size per minute.
 **Measured on 30 Dec 2026** (laptop with Intel UHD graphics, `packages/recorder/measure.mjs`)
 | What | Result | Target |
 |---|---|---|
-| Package size, compressed | 5.0 KB | 8 KB or less |
+| Package size, compressed | 5.1 KB | 8 KB or less |
 | Memory when completely full | 3.1 MB | 4 MB or less |
 | Report file | about 4 to 5 KB per minute of playback | none set |
 | One reading, normal speed | 0.2 ms | none set |
