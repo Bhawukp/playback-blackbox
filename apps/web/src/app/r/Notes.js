@@ -17,11 +17,12 @@ const PAGE = 100;
 export default function Notes({ report, begin }) {
   const [filter, setFilter] = useState("events");
   const [count, setCount] = useState(PAGE);
+  const [open, setOpen] = useState(false); // closed notes cost nothing
   const found = useMemo(() => report.notes.filter(FILTERS[filter][1]), [report, filter]);
   const { problems } = report;
 
   return (
-    <details className={styles.full}>
+    <details className={styles.full} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
         <h2>The full notes</h2>
         <span>{report.notes.length} lines, for developers</span>
@@ -51,7 +52,7 @@ export default function Notes({ report, begin }) {
         {found.length ? `Showing ${Math.min(count, found.length)} of ${found.length}` : "There are no notes of this kind."}
       </p>
       <ol className={styles.lines}>
-        {found.slice(0, count).map(({ t, k, ...rest }, i) => (
+        {(open ? found.slice(0, count) : []).map(({ t, k, ...rest }, i) => (
           <li key={i} data-bad={failed({ k, ...rest }) || k === "error" || undefined}>
             <time>{t < begin ? "Earlier" : clock(t - begin)}</time>
             <b>{plain(k, 30)}</b>

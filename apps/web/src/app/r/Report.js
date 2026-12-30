@@ -1,17 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { lookAt, tellStory } from "diagnose";
+import { diagnose, lookAt, tellStory } from "diagnose";
+import Evidence from "./Evidence";
 import Notes from "./Notes";
 import Screen from "./Screen";
 import Timeline from "./Timeline";
-import { clock, plain, setup, ticket } from "./words";
+import { answer, clock, plain, setup, ticket } from "./words";
 import styles from "./report.module.css";
 
 const TONES = { bad: "Problem", good: "Better", plain: "" };
 
 export default function Report({ report, name }) {
   const story = useMemo(() => tellStory(report.notes), [report]);
+  const diagnosis = useMemo(() => diagnose(report.notes, story), [report, story]);
+  const { title: headline, why, fix } = answer(story, diagnosis);
   const [moment, setMoment] = useState(story.focus);
   const [copied, setCopied] = useState("");
   const title = useRef(null);
@@ -46,16 +49,17 @@ export default function Report({ report, name }) {
       <div className={styles.head}>
         <section className={styles.answer} data-trouble={story.trouble} aria-labelledby="answer">
           <h1 id="answer" ref={title} tabIndex={-1}>
-            {story.headline}
+            {headline}
           </h1>
-          <p>{story.detail}</p>
-          {viewer && (
-            <p className={styles.said}>
-              The viewer said: <q>{viewer}</q>
-            </p>
+          <p>{why}</p>
+          {fix && (
+            <div className={styles.fix}>
+              <h2>{diagnosis.cause ? "How to fix it" : "What to try"}</h2>
+              <p>{fix}</p>
+            </div>
           )}
           <div className={styles.buttons}>
-            <button onClick={() => copy("Bug ticket", ticket(report, story))}>Copy as a bug ticket</button>
+            <button onClick={() => copy("Bug ticket", ticket(report, story, diagnosis))}>Copy as a bug ticket</button>
             <button onClick={() => copy("Full notes", [report.header, ...report.notes].map((line) => JSON.stringify(line)).join("\n"))}>
               Copy the full notes
             </button>
@@ -64,8 +68,10 @@ export default function Report({ report, name }) {
             {copied}
           </p>
         </section>
-        <Screen ref={screen} view={lookAt(story, moment)} />
+        <Screen ref={screen} view={lookAt(story, moment)} said={viewer} />
       </div>
+
+      {story.trouble && <Evidence diagnosis={diagnosis} begin={story.begin} show={show} />}
 
       <Timeline story={story} moment={moment} setMoment={setMoment} />
 

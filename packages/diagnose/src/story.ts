@@ -37,10 +37,33 @@ export interface Download {
   ok: boolean;
 }
 
+/** Why a download failed. `late`: it took too long. `silent`: there was no answer at all. */
+export type FailureKind = "missing" | "refused" | "server" | "turned-down" | "late" | "silent" | "unusable";
+
+/** One thing that couldn't be downloaded, with all its tries. */
+export interface Failure {
+  type: string;
+  kind: FailureKind;
+  status: number | null;
+  /** "Video piece 11" */
+  name: string;
+  times: number;
+  from: number;
+  last: number;
+  /** When it was solved, or Infinity. */
+  over: number;
+  /** From the file, so not to be trusted. */
+  urls: string[];
+}
+
 export interface Story {
   begin: number;
   end: number;
+  /** When the film that had the trouble was opened. */
+  opened: number;
   headline: string;
+  /** The start of a sentence that can go on with "because". */
+  effect: string;
   detail: string;
   /** The moment to look at first. */
   focus: number;
@@ -50,13 +73,19 @@ export interface Story {
   moments: Moment[];
   readings: Reading[];
   downloads: Download[];
+  failures: Failure[];
 }
 
 const AFTER_JUMP_MS = 1500;
 /** Readings arrive every half second. A longer silence than this means that nobody was writing. */
+const SMALL_JUMP_S = 0.5;
 const SILENCE_MS = 5000;
-const STILL_MS = 1000;
+/** Slower than this isn't playing, whatever the player says. The slowest normal playback speed is 0.25. */
+const STILL = 0.15;
+/** After an error, the browser pauses the video by itself within this time. */
+const SELF_PAUSE_MS = 1000;
 const REAL_FREEZE_MS = 500;
+const GONE_MS = 8000;
 const LONG_WAIT_MS = 8000;
 const LOOK_BACK_MS = 60_000;
 const MOST_MOMENTS = 300;
@@ -100,15 +129,30 @@ function nameOf(note: Note): string {
   return number !== null ? `${name} ${number}` : name === "Piece" ? "A piece" : `A ${name.toLowerCase()}`;
 }
 
-function failure(note: Note): string | null {
+const WORDS: Record<FailureKind, string> = {
+  missing: "wasn’t found",
+  refused: "was refused",
+  server: "failed on the server",
+  "turned-down": "was turned down",
+  late: "took too long",
+  silent: "got no answer",
+  unusable: "arrived, but couldn’t be used",
+};
+
+/** Null when the download worked. */
+export function failureOf(note: Note): FailureKind | null {
   const status = num(note.status);
-  if (status !== null && status >= 400) {
-    const why = status === 404 || status === 410 ? "wasn’t found" : status === 401 || status === 403 ? "was refused" : status >= 500 ? "failed on the server" : "was turned down";
-    return `${why} (${Math.floor(status)})`;
-  }
-  if (note.err === 1003) return "took too long";
-  if (note.err !== undefined && note.err !== null) return status ? "arrived, but couldn’t be used" : "got no answer";
+  if (status !== null && status >= 400) return status === 404 || status === 410 ? "missing" : status === 401 || status === 403 ? "refused" : status >= 500 ? "server" : "turned-down";
+  if (note.err === 1003) return "late";
+  if (note.err !== undefined && note.err !== null) return status ? "unusable" : "silent";
   return null;
+}
+
+function failure(note: Note): string | null {
+  const kind = failureOf(note);
+  if (!kind) return null;
+  const status = num(note.status) ?? 0;
+  return status >= 400 ? `${WORDS[kind]} (${Math.floor(status)})` : WORDS[kind];
 }
 
 /** Things of one kind that go wrong in a row. They become one line, not twenty. */
@@ -119,6 +163,8 @@ interface Run {
   urls: Set<string>;
   /** The first piece that failed. */
   piece: number | null;
+  note: Note;
+  last: number;
   /** When it was solved. */
   over: number;
 }
@@ -136,20 +182,21 @@ export function tellStory(notes: readonly Note[]): Story {
   const begin = start?.t ?? notes[0]?.t ?? 0;
   const end = Math.max(begin + 1, notes.at(-1)?.t ?? 0);
 
-  const spans: Span[] = [];
+  const said: Said[] = [];
   const moments: Moment[] = [];
   const readings: Reading[] = [];
   const downloads: Download[] = [];
+  const films: number[] = [begin];
   const runs: Run[] = [];
   const open = new Map<string, Run>();
 
+  // What the player says it is doing. Whether that is true is checked afterwards.
   let is = "loading" as Sight;
   let since = begin;
+  let failedAt: number | null = null;
   let last = begin;
   let jumped = -Infinity;
   let played = false;
-  let broken = false; // the player gave an error, but saved video may still be playing
-  let moved = begin;
 
   const add = (t: number, text: string, tone: Moment["tone"] = "plain") => {
     const moment: Moment = { t, text, tone, times: 1 };
@@ -158,48 +205,40 @@ export function tellStory(notes: readonly Note[]): Story {
   };
   const show = (next: Sight, t: number) => {
     if (next === is) return;
-    if (t > since) spans.push({ from: since, to: t, is });
+    if (t > since) said.push({ from: since, to: t, is, failedAt });
     is = next;
     since = Math.max(since, t);
+    failedAt = null;
   };
   const run = (key: string, name: string, what: string, note: Note) => {
     const known = open.get(key);
     if (known?.what === what) {
       known.moment.times++;
+      known.last = note.t;
       known.names.add(name);
       known.urls.add(urlOf(note));
       return;
     }
-    const fresh: Run = { moment: add(note.t, "", "bad"), names: new Set([name]), urls: new Set([urlOf(note)]), piece: pieceOf(note), what, over: Infinity };
+    const fresh: Run = { moment: add(note.t, "", "bad"), names: new Set([name]), urls: new Set([urlOf(note)]), piece: pieceOf(note), what, note, last: note.t, over: Infinity };
     open.set(key, fresh);
     runs.push(fresh);
   };
 
   const onState = (s: unknown, t: number) => {
-    if (s === "loading") show("loading", t);
-    else if (s === "paused") show("paused", t);
-    else if (s === "ended") {
-      show("ended", t);
-      add(t, "The video reached the end");
+    if (s === "loading" || s === "ended") show(s, t);
+    else if (s === "paused") {
+      // The browser pauses by itself after an error. That isn't the viewer's choice.
+      const byItself = is === "error" || (failedAt !== null && t - failedAt < SELF_PAUSE_MS);
+      show(byItself ? "error" : "paused", t);
     } else if (s === "playing") {
-      const was = is;
-      const waited = t - since;
       show("playing", t);
-      if (!played) add(t, "The video started playing");
-      else if (was === "frozen" || was === "error") add(t, `The picture moved again after ${duration(waited)}`, "good");
       played = true;
-    } else if (s === "buffering") {
-      const jump = t - jumped < AFTER_JUMP_MS;
-      show(jump ? "jumping" : "frozen", t);
-      if (!jump) add(t, "The picture froze", "bad");
-    } else if (s === "error") {
+    } else if (s === "buffering") show(t - jumped < AFTER_JUMP_MS ? "jumping" : "frozen", t);
+    else if (s === "error") {
       // The film may keep playing for a while from what is already saved.
-      if (is !== "playing") show("error", t);
-      broken = true;
-      moved = t;
-      return;
+      if (is === "playing") failedAt = t;
+      else show("error", t);
     }
-    broken = false;
   };
 
   for (const note of notes) {
@@ -215,23 +254,18 @@ export function tellStory(notes: readonly Note[]): Story {
     }
 
     if (k === "start") {
-      if (typeof note.s === "string") {
-        played = note.s !== "loading";
-        onState(note.s, t);
-        moments.length = moments.filter((m) => m.earlier).length; // it began earlier, so it isn't news
-      }
+      played = typeof note.s === "string" && note.s !== "loading";
+      onState(note.s, t);
     } else if (k === "state") onState(note.s, t);
-    else if (k === "sample") {
-      const before = readings.at(-1);
-      const reading = { t, pos: num(note.pos) ?? 0, buf: Math.max(0, num(note.buf) ?? 0), res: num(note.res) };
-      readings.push(reading);
-      if (broken && before) {
-        if (reading.pos !== before.pos) {
-          moved = t;
-          show("playing", t);
-        } else if (is === "playing" && t - moved >= STILL_MS) show("error", moved);
+    else if (k === "source") films.push(t);
+    else if (k === "sample") readings.push({ t, pos: num(note.pos) ?? 0, buf: Math.max(0, num(note.buf) ?? 0), res: num(note.res) });
+    else if (k === "seek") {
+      // Players also nudge the film a little by themselves, to get past a hole. That isn't a jump.
+      const from = readings.at(-1)?.pos;
+      if (from !== undefined && Math.abs((num(note.to) ?? 0) - from) < SMALL_JUMP_S) {
+        last = t;
+        continue;
       }
-    } else if (k === "seek") {
       jumped = t;
       if (played) add(t, "The viewer jumped to another part");
     } else if (k === "net") {
@@ -259,8 +293,8 @@ export function tellStory(notes: readonly Note[]): Story {
         show("none", last);
         show("loading", t);
         played = false;
-        broken = false;
         open.clear();
+        films.push(t);
         add(t, "The page was reloaded");
       } else if (note.a === "offline") add(t, "The device went offline", "bad");
       else if (note.a === "online") add(t, "The device was back online", "good");
@@ -270,9 +304,7 @@ export function tellStory(notes: readonly Note[]): Story {
     else if (k === "report") add(t, "The viewer reported a problem");
     last = t;
   }
-  // An error, and then not a single new picture.
-  if (broken && is === "playing" && end - moved >= STILL_MS) show("error", moved);
-  spans.push({ from: since, to: end, is });
+  said.push({ from: since, to: end, is, failedAt });
 
   function onError(note: Note): Moment {
     const code = Math.floor(num(note.code) ?? 0);
@@ -283,6 +315,19 @@ export function tellStory(notes: readonly Note[]): Story {
     return same ?? add(note.t, text, "bad");
   }
 
+  const spans = believe(said, readings);
+  spans.forEach((span, i) => {
+    const before = spans[i - 1];
+    if (!before) return; // it was already so when the notes began, so it isn't news
+    if (span.is === "frozen") add(span.from, "The picture froze", "bad");
+    else if (span.is === "ended") add(span.from, "The video reached the end");
+    else if (span.is === "playing") {
+      if (before.is === "frozen" || before.is === "error") add(span.from, `The picture moved again after ${duration(before.to - before.from)}`, "good");
+      else if (before.is === "loading") add(span.from, "The video started playing");
+    }
+  });
+  moments.sort((a, b) => a.t - b.t);
+
   for (const { moment, names, what } of runs) {
     const [first = "", ...others] = names;
     const more = others.length ? ` and ${others.length} more` : "";
@@ -292,18 +337,97 @@ export function tellStory(notes: readonly Note[]): Story {
         : `${first}${more} ${others.length ? what.replace("wasn’t", "weren’t").replace("was ", "were ") : what}`;
   }
 
-  return { begin, end, ...summary(spans, runs, readings, moments, end), spans, moments: trim(moments), readings, downloads };
+  const answer = summary(spans, runs, readings, moments, films, end);
+  const failures = runs
+    .filter((x) => x.what !== "gave up")
+    .map(
+      (x): Failure => ({
+        type: typeOf(x.note),
+        kind: failureOf(x.note)!,
+        status: num(x.note.status),
+        name: [...x.names][0]!,
+        times: x.moment.times,
+        from: x.moment.t,
+        last: x.last,
+        over: x.over,
+        urls: [...x.urls].slice(0, 5),
+      }),
+    );
+  return { begin, end, ...answer, spans, moments: trim(moments), readings, downloads, failures };
+}
+
+/** A span as the player described it. `failedAt`: it gave an error in the middle, and claimed nothing since. */
+type Said = Span & { failedAt: number | null };
+
+/**
+ * A player can say "playing" while the picture stands still: after an error, without a licence, or when a TV's decoder hangs.
+ * The film's position can't lie, so it has the last word.
+ */
+function believe(said: Said[], readings: Reading[]): Span[] {
+  const spans: Span[] = [];
+  const push = (from: number, to: number, is: Sight) => {
+    const before = spans.at(-1);
+    if (before?.is === is && before.to === from) before.to = to;
+    else if (to > from) spans.push({ from, to, is });
+  };
+  let i = 0;
+  for (const span of said) {
+    while (i < readings.length && readings[i]!.t < span.from) i++;
+    if (span.is !== "playing") {
+      push(span.from, span.to, span.is);
+      continue;
+    }
+    const first = i;
+    let at = span.from; // everything before this is settled
+    let still: number | null = null;
+    let to = span.from;
+    const settle = () => {
+      if (still === null) return;
+      const failed = span.failedAt !== null && to > span.failedAt;
+      const before = still > at ? "playing" : spans.at(-1)?.is;
+      // Before the first real picture, a still picture is still loading.
+      const is = before === undefined || before === "loading" || before === "none" ? "loading" : "frozen";
+      let cut = to;
+      if (failed) {
+        cut = Math.min(to, Math.max(still, span.failedAt!));
+        if (cut - still < SELF_PAUSE_MS && is === "frozen") still = cut; // it stopped because of the error
+      }
+      push(at, still, "playing");
+      push(still, cut, is);
+      push(cut, to, "error");
+      at = to;
+      still = null;
+    };
+    for (; i < readings.length && readings[i]!.t <= span.to; i++) {
+      const now = readings[i]!;
+      const then = readings[Math.max(first, i - 3)]!;
+      const time = (now.t - then.t) / 1000;
+      const moved = now.pos - then.pos;
+      if (time >= 1 && time <= 3.5 && moved >= 0 && moved < STILL * time) {
+        still ??= i - 3 <= first ? span.from : then.t;
+        to = now.t;
+      } else settle();
+    }
+    // Still standing at the last reading: nothing says that it moved after that.
+    if (still !== null && span.to - to < 1000) to = span.to;
+    settle();
+    push(at, span.to, "playing");
+    i = Math.max(first, i - 1);
+  }
+  return spans.length ? spans : [{ from: said[0]!.from, to: said[0]!.to, is: said[0]!.is }];
 }
 
 /** A damaged or hostile file can hold thousands. Keep the start and the end. */
 const trim = (moments: Moment[]) =>
   moments.length <= MOST_MOMENTS ? moments : [...moments.slice(0, MOST_MOMENTS / 2), ...moments.slice(-MOST_MOMENTS / 2)];
 
-function summary(spans: Span[], runs: Run[], readings: Reading[], moments: Moment[], end: number): Pick<Story, "headline" | "detail" | "focus" | "trouble"> {
+function summary(spans: Span[], runs: Run[], readings: Reading[], moments: Moment[], films: number[], end: number): Pick<Story, "headline" | "effect" | "detail" | "focus" | "trouble" | "opened"> {
   const length = (s: Span) => s.to - s.from;
   const final = spans.at(-1)!;
   const freezes = spans.filter((s) => s.is === "frozen" && length(s) >= REAL_FREEZE_MS);
-  const everPlayed = spans.some((s) => s.is === "playing");
+  /** The film that was open at a moment. A page can open several, one after the other. */
+  const openedBy = (t: number) => films.findLast((film) => film <= t + 1000) ?? films[0]!;
+  const playedBefore = (t: number) => spans.some((s) => s.is === "playing" && s.from <= t && s.to > openedBy(t) + 100);
   const failed = runs.filter((r) => r.what !== "gave up");
 
   /** The first thing that went wrong before `t`, and hadn't been solved by then. */
@@ -319,36 +443,39 @@ function summary(spans: Span[], runs: Run[], readings: Reading[], moments: Momen
     if (reading && reading.buf < 1) return "No download had failed, but the player had used up the video it had saved ahead.";
     return "No download had failed before that.";
   };
-  const say = (headline: string, detail: string, focus: number, trouble = true) => ({ headline, detail, focus, trouble });
+  const say = (headline: string, effect: string, detail: string, focus: number, trouble = true) => ({ headline, effect, detail, focus, trouble, opened: openedBy(focus) });
+  const everPlayed = playedBefore(final.from);
 
-  if (final.is === "frozen") {
+  // A short freeze at the very end, after several others, is just the next one.
+  if (final.is === "frozen" && (freezes.length < 2 || length(final) >= GONE_MS)) {
     const again = freezes.length > 1 ? ` It had also frozen ${freezes.length === 2 ? "once" : `${freezes.length - 1} times`} before.` : "";
-    return say("The video froze and didn’t come back", `${sign(final.from)} The picture had been still for ${duration(length(final))} when the notes end.${again}`, final.from);
+    return say("The video froze and didn’t come back", "The video froze", `${sign(final.from)} The picture had been still for ${duration(length(final))} when the notes end.${again}`, final.from);
   }
   if (final.is === "error") {
     return everPlayed
-      ? say("The video stopped with an error", sign(final.from), final.from)
-      : say("The video never started", `The player stopped with an error. ${sign(final.from)}`, final.from);
+      ? say("The video stopped with an error", "The video stopped", sign(final.from), final.from)
+      : say("The video never started", "The video never started", `The player stopped with an error. ${sign(final.from)}`, final.from);
   }
   if (final.is === "loading" && length(final) >= LONG_WAIT_MS) {
-    return say(everPlayed ? "The video didn’t load again" : "The video never started", `It was still loading after ${duration(length(final))}. ${sign(end)}`, final.from);
+    return say(everPlayed ? "The video didn’t load again" : "The video never started", everPlayed ? "The video didn’t load again" : "The video never started", `It was still loading after ${duration(length(final))}. ${sign(end)}`, final.from);
   }
   if (final.is === "jumping" && length(final) >= LONG_WAIT_MS) {
-    return say("The video got stuck after a jump", `The viewer jumped to another part, and it was still loading ${duration(length(final))} later. ${sign(end)}`, final.from);
+    return say("The video got stuck after a jump", "The video got stuck after a jump", `The viewer jumped to another part, and it was still loading ${duration(length(final))} later. ${sign(end)}`, final.from);
   }
   if (freezes.length) {
     const worst = freezes.reduce((a, b) => (length(b) > length(a) ? b : a));
     const total = freezes.reduce((sum, s) => sum + length(s), 0);
     const next = spans[spans.indexOf(worst) + 1]?.is;
-    if (freezes.length > 1) return say(`The video froze ${freezes.length} times`, `That is ${duration(total)} in total. The longest took ${duration(length(worst))}. ${sign(worst.from)}`, worst.from);
-    return say(`The video froze for ${duration(length(worst))}`, `${next === "playing" ? "Then it carried on by itself. " : next === "none" ? "Then the page was closed or reloaded. " : ""}${sign(worst.from)}`, worst.from);
+    if (freezes.length > 1) return say(`The video froze ${freezes.length} times`, "The video kept freezing", `That is ${duration(total)} in total. The longest took ${duration(length(worst))}. ${sign(worst.from)}`, worst.from);
+    return say(`The video froze for ${duration(length(worst))}`, "The video froze", `${next === "playing" ? "Then it carried on by itself. " : next === "none" ? "Then the page was closed or reloaded. " : ""}${sign(worst.from)}`, worst.from);
   }
   const stop = spans.findLast((s) => s.is === "error");
-  if (stop) return say("The video stopped with an error", sign(stop.from), stop.from);
-  if (!everPlayed && !readings.some((r) => r.pos > 0)) return say("The video wasn’t playing yet", "The notes end before the first picture.", end, false);
+  if (stop) return say("The video stopped with an error", "The video stopped", sign(stop.from), stop.from);
+  if (!spans.some((s) => s.is === "playing") && !readings.some((r) => r.pos > 0)) return say("The video wasn’t playing yet", "", "The notes end before the first picture.", end, false);
   const first = failed[0];
   return say(
     "The video didn’t freeze",
+    "",
     first ? `The viewer saw no freeze and no error, but something went wrong behind the scenes: ${lower(first.moment.text)}.` : "There is no freeze, no error and no failed download in these notes.",
     first?.moment.t ?? end,
     false,
@@ -358,8 +485,11 @@ function summary(spans: Span[], runs: Run[], readings: Reading[], moments: Momen
 const lower = (text: string) => text[0]!.toLowerCase() + text.slice(1);
 
 /** What the screen showed at one moment. */
-export function lookAt(story: Story, t: number): Omit<Reading, "t"> & { is: Sight; since: number } {
+export function lookAt(story: Story, t: number): Omit<Reading, "t"> & { is: Sight; since: number; picture: boolean } {
   const span = story.spans.find((s) => t < s.to) ?? story.spans.at(-1)!;
+  // A film that never started has no picture to stand still on.
+  const lastBig = story.spans.findLast((s) => s.from <= span.from && ["playing", "loading", "none"].includes(s.is));
+  const picture = span.is !== "loading" && span.is !== "none" && (!lastBig || lastBig.is === "playing");
   // The last reading at or before this moment.
   let low = 0;
   let high = story.readings.length;
@@ -373,5 +503,5 @@ export function lookAt(story: Story, t: number): Omit<Reading, "t"> & { is: Sigh
   const { pos, buf, res } = a ?? b ?? { pos: 0, buf: 0, res: null };
   // Between two readings the film kept moving, unless the viewer jumped.
   const smooth = span.is === "playing" && a && b && b.pos > a.pos && b.pos - a.pos < 5;
-  return { is: span.is, since: span.from, pos: smooth ? a.pos + ((b.pos - a.pos) * (t - a.t)) / (b.t - a.t) : pos, buf, res };
+  return { is: span.is, since: span.from, picture, pos: smooth ? a.pos + ((b.pos - a.pos) * (t - a.t)) / (b.t - a.t) : pos, buf, res };
 }

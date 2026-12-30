@@ -2,7 +2,7 @@
 
 > **For the next agent: read [PLAN.md](./PLAN.md) first (locked, wins where files differ), then the
 > [Handoff](#handoff-start-here) section, then [DESIGN.md](./DESIGN.md).**
-> Owner: Bhawuk Pahuja (@Bhawukp). Last updated 30 Dec 2026: Phase 2 built.
+> Owner: Bhawuk Pahuja (@Bhawukp). Last updated 30 Dec 2026: Phase 3 built.
 
 ---
 
@@ -49,8 +49,12 @@ shows the cause. Full technical design: [DESIGN.md](./DESIGN.md).
 - ✅ **Phase 1, Recorder** (30 Dec 2026): Shaka and `<video>`, modes, memory, storage, redaction, report files, test page at `/lab`.
 - ✅ **Phase 2, Report page** (30 Dec 2026): `/r` opens a report file: answer, drawn screen, timeline, full notes, bug ticket.
   `packages/diagnose/src/story.ts` turns notes into plain facts. Waiting for the owner's test with one real person.
-- ⏭️ **Next: Phase 3, Diagnosis**, after the owner has tried Phase 2. Note that Shaka's `error` state is often written while saved
-  video still plays, so a rule must look at the readings, not only at the state.
+- ✅ **Phase 3, Diagnosis** (30 Dec 2026): five rules in `packages/diagnose/src/rules.ts`, facts for them in `facts.ts`, error codes in
+  `errors.ts`. `/lab` breaks a video in five real ways. Its service worker also plays a live channel and a ClearKey licence server.
+  Real recordings are kept as tests in `packages/diagnose/tests/recordings`.
+- Two lessons. Shaka's `error` state is often written while saved video still plays. And a player can say "playing" while the picture
+  stands still, so the film's position has the last word.
+- ⏭️ **Next: Phase 4, Server**, after the owner has tried Phase 3.
 
 ### Decisions already made
 - Shaka Player is the reference adapter; `<video>` comes with it in Phase 1, and hls.js in Phase 6.

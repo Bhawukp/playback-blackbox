@@ -19,9 +19,8 @@ const HILLS = [
 ];
 
 /** What the viewer saw at the chosen moment, drawn from the notes. */
-export default function Screen({ view, ref }) {
-  const { is, pos, buf, res } = view;
-  const picture = !["loading", "none"].includes(is);
+export default function Screen({ view, said, ref }) {
+  const { is, pos, buf, res, picture } = view;
   return (
     <figure ref={ref} className={styles.screen}>
       <figcaption>
@@ -59,6 +58,11 @@ export default function Screen({ view, ref }) {
         </dl>
       )}
       <p className={styles.small}>This is a drawing made from the notes. The video itself is never recorded.</p>
+      {said && (
+        <p className={styles.said}>
+          The viewer said: <q>{said}</q>
+        </p>
+      )}
     </figure>
   );
 }

@@ -1,3 +1,8 @@
+import { explainErrors, type ErrorHelp } from "./errors.ts";
+import { gather } from "./facts.ts";
+import { connection, licence, server, slow, stale, type Finding, type Rule } from "./rules.ts";
+import { tellStory, type Story } from "./story.ts";
+
 /** One note from a recording. `t` is milliseconds since the recording started, `k` is the kind of note. */
 export interface Note {
   t: number;
@@ -5,29 +10,41 @@ export interface Note {
   [field: string]: unknown;
 }
 
-/** One thing we checked, and whether it was fine. Checks replace a made-up confidence number. */
-export interface Check {
-  ok: boolean;
-  text: string;
+export interface Diagnosis {
+  /** Null means "we don't know", which is a proper answer. */
+  cause: Finding | null;
+  /** Other causes that also fit. */
+  others: Finding[];
+  /** What it was not, and how we know. */
+  ruledOut: string[];
+  /** What these notes can't tell. */
+  unsure: string[];
+  /** The error codes in the report, explained. */
+  errors: ErrorHelp[];
 }
 
-export interface Finding {
-  id: string;
-  title: string;
-  why: string;
-  fix: string;
-  checks: Check[];
-}
+/** The order matters only when two rules match: the first one is the cause, the others are shown below it. */
+export const rules: Rule[] = [connection, licence, server, stale, slow];
 
-export type Rule = (notes: readonly Note[]) => Finding | null;
-
-/** The rules arrive in Phase 3. */
-export const rules: Rule[] = [];
-
-/** Runs every rule. An empty list means "we don't know", which is a valid answer. */
-export function diagnose(notes: readonly Note[], using: readonly Rule[] = rules): Finding[] {
-  return using.map((rule) => rule(notes)).filter((finding) => finding !== null);
+/** Finds the cause of the trouble in a story. Without trouble there is nothing to explain, so no rule is asked. */
+export function diagnose(notes: readonly Note[], story: Story = tellStory(notes), using: readonly Rule[] = rules): Diagnosis {
+  const result: Diagnosis = { cause: null, others: [], ruledOut: [], unsure: [], errors: [] };
+  if (!story.trouble) return result;
+  const facts = gather(notes, story);
+  result.errors = explainErrors(facts.notes);
+  const found: Finding[] = [];
+  for (const rule of using) {
+    const answer = rule(facts);
+    if ("found" in answer) found.push(answer.found);
+    else if ("no" in answer) result.ruledOut.push(answer.no);
+    else result.unsure.push(answer.unsure);
+  }
+  result.cause = found[0] ?? null;
+  result.others = found.slice(1);
+  return result;
 }
 
 export { duration, lookAt, tellStory } from "./story.ts";
-export type { Download, Moment, Reading, Sight, Span, Story } from "./story.ts";
+export type { Download, Failure, Moment, Reading, Sight, Span, Story } from "./story.ts";
+export type { ErrorHelp } from "./errors.ts";
+export type { Answer, Check, Finding, Rule } from "./rules.ts";

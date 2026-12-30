@@ -257,11 +257,18 @@ Naming the cause and the fix is Phase 3.
 4. The copy protection (DRM) licence failed
 5. The live playlist stopped updating
 
-- [ ] "We don't know" is a proper answer, with the facts we do have
-- [ ] Explain Shaka error codes, reusing StreamDoctor's guide
-- [ ] Healthy recordings as tests, so that we don't invent problems
+- [x] "We don't know" is a proper answer, with the facts we do have
+- [x] Explain Shaka error codes, reusing StreamDoctor's guide
+- [x] Healthy recordings as tests, so that we don't invent problems
 
 **Done when** each rule passes its tests, including healthy recordings and look-alike cases.
+
+**Built on 30 Dec 2026.** Tested with ten real recordings (seven broken, three healthy) and 17 made-up cases, most of them look-alikes. All give the
+right answer, or "we don't know" where that is right. These were also used while writing the rules, so they prove that the rules work,
+**not how accurate they are**. The accuracy test on other films is in Phase 5.
+
+**Open:** measure Lighthouse performance of an open report again, with the laptop plugged in. On battery it gave 61 to 86, but the Phase 2 page,
+which had scored 93, gave only 60 to 70 in the same test. So the laptop was slow, not the new code. The other three categories are 100.
 
 ### Phase 4: Server
 **Build**

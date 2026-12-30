@@ -58,14 +58,32 @@ export function setup({ player, device, startedAt, sdk }) {
 /** Inside a code span, a bug tracker makes no links, no mentions and no formatting. */
 const quoted = (value, most) => `\`${plain(value, most).replaceAll("`", "'")}\``;
 
+/** The three things a reader wants first: what broke, why, and what to do. */
+export function answer(story, { cause, errors }) {
+  if (cause) return { title: `${story.effect} because ${cause.because}`, why: cause.why, fix: cause.fix };
+  if (!story.trouble) return { title: story.headline, why: story.detail, fix: null };
+  return {
+    title: story.headline,
+    why: `${story.detail} We don’t know why: these notes don’t match any of the five causes that we can recognise.`,
+    fix: errors.length
+      ? `The error in this report is a clue. ${errors.at(-1).means} ${errors.at(-1).tryThis}`
+      : "Look at “What happened” below, just before the trouble, and compare it with the logs of your server at that time. A second report from the same viewer helps too.",
+  };
+}
+
 /** The report as a bug ticket, in Markdown. */
-export function ticket({ header, notes }, story) {
+export function ticket({ header, notes }, story, diagnosis) {
+  const { title, why, fix } = answer(story, diagnosis);
+  const { cause, ruledOut } = diagnosis;
   const failed = [...new Set(notes.filter((n) => n.k === "net" && (n.err || n.status >= 400)).map((n) => plain(n.url, 300)))].filter(Boolean);
   return [
-    `## ${story.headline}`,
+    `## ${title}`,
     "",
-    story.detail,
+    why,
     "",
+    ...(fix ? [`**${cause ? "How to fix it" : "What to try"}:** ${fix}`, ""] : []),
+    ...(cause ? ["**How we know**", "", ...cause.checks.map((c) => `- ${c.ok ? "Yes" : "No"}: ${c.text}`), ""] : []),
+    ...(ruledOut.length ? ["**What it wasn’t**", "", ...ruledOut.map((text) => `- ${text}`), ""] : []),
     ...(plain(header.trigger.note) ? [`**The viewer said:** ${quoted(header.trigger.note, 1000)}`, ""] : []),
     "**What happened**",
     "",

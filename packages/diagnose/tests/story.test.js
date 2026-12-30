@@ -126,3 +126,32 @@ test("a huge file stays quick and short", () => {
   const story = tellStory(Array.from({ length: 50_000 }, (_, i) => (i % 2 ? state(i, i % 4 === 1 ? "playing" : "buffering") : net(i, { status: i % 4 ? 404 : 200 }))));
   assert.equal(story.moments.length, 300);
 });
+
+test("a player that says it is playing, while nothing moves, isn't believed", () => {
+  // Without a licence, Shaka says "playing" and nudges the film by 0.1 seconds now and then.
+  const nudged = [];
+  for (let t = 1000; t <= 9000; t += 500) nudged.push(sample(t, Math.floor(t / 1000) / 10, 9));
+  const never = tell(state(0, "loading"), state(600, "playing"), nudged);
+  assert.deepEqual(sights(never), ["loading"]);
+  assert.equal(never.headline, "The video never started");
+  assert.equal(lookAt(never, 5000).picture, false);
+
+  // A TV whose decoder hangs says nothing at all.
+  const hung = tell(state(0, "playing"), readings(500, 6000, 0), readings(6500, 12000, 5.5, 0, 9), readings(12500, 15000, 5.5));
+  assert.deepEqual(sights(hung), ["playing", "frozen", "playing"]);
+});
+
+test("slow motion is still playing", () => {
+  assert.deepEqual(sights(tell(state(0, "playing"), readings(500, 9000, 0, 0.25))), ["playing"]);
+});
+
+test("the browser pauses by itself after an error, which isn't the viewer's choice", () => {
+  const story = tell(state(0, "playing"), readings(500, 5000, 0), state(5100, "error"), { t: 5100, k: "error", code: 2, from: "video" }, state(5102, "paused"), { t: 9000, k: "report" });
+  assert.deepEqual(sights(story), ["playing", "error"]);
+  assert.equal(lookAt(story, 8000).picture, true);
+});
+
+test("a real pause, a while after an error, is a pause", () => {
+  const story = tell(state(0, "playing"), readings(500, 5000, 0), state(5100, "error"), readings(5500, 8000, 5), state(8100, "paused"), { t: 9000, k: "report" });
+  assert.deepEqual(sights(story), ["playing", "paused"]);
+});

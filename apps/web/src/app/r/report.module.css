@@ -193,7 +193,7 @@ a.line {
   margin-bottom: 18px;
   outline: none;
   color: var(--on-orange);
-  font-size: clamp(34px, 4.6vw, 62px);
+  font-size: clamp(31px, 3.7vw, 50px);
 }
 
 .answer p {
@@ -202,8 +202,24 @@ a.line {
   line-height: 1.45;
 }
 
-.answer .said {
-  margin-top: 14px;
+.fix {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 2px solid var(--on-orange);
+}
+
+.fix h2 {
+  margin-bottom: 6px;
+  color: var(--on-orange);
+  font-size: 22px;
+}
+
+.page .said {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: clamp(18px, 1.6vw, 21px);
   overflow-wrap: anywhere;
 }
 
@@ -328,6 +344,91 @@ a.line {
 
 .dials dd {
   font-size: 21px;
+}
+
+/* The evidence behind the answer */
+.evidence {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 32px clamp(28px, 5vw, 64px);
+  margin-top: 20px;
+  padding: clamp(20px, 2.6vw, 34px);
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.evidence h2 + p {
+  margin-top: 6px;
+}
+
+.evidence h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.evidence h3:not(:first-child) {
+  margin-top: 24px;
+}
+
+.evidence ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidence h2 ~ ul {
+  margin-top: 18px;
+}
+
+.evidence li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  line-height: 1.45;
+}
+
+.evidence li svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--ice);
+  stroke-width: 3;
+}
+
+.evidence li[data-ok="false"] svg {
+  stroke: var(--text);
+}
+
+.page .evidence li button {
+  display: inline;
+  min-height: 0;
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+}
+
+.page .evidence .plainList {
+  gap: 8px;
+  color: var(--text);
+}
+
+.page .evidence .plainList li {
+  display: block;
+}
+
+.address {
+  display: block;
+  margin-top: 4px;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  overflow-wrap: anywhere;
 }
 
 /* Layer two: the timeline */
@@ -714,6 +815,7 @@ a.line {
 
 @media (max-width: 860px) {
   .head,
+  .evidence,
   .pair {
     grid-template-columns: minmax(0, 1fr);
   }

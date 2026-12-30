@@ -4,26 +4,32 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createBlackbox } from "playback-blackbox";
 import { setFault, startNetwork } from "./network";
-import { startShaka, startVideo } from "./players";
+import { startLive, startLocked, startShaka, startVideo } from "./players";
 import styles from "./lab.module.css";
 
 /* This is all the Black Box code a customer writes: make a box, attach the player, report. */
 const box = createBlackbox();
 
 const PLAYERS = {
-  shaka: { name: "Shaka Player", start: startShaka, faults: ["missing", "slow", "offline"] },
-  video: { name: "Plain <video>", start: startVideo, faults: ["slow", "offline"] },
+  shaka: { name: "Film", start: startShaka, faults: ["missing", "slow", "offline"] },
+  live: { name: "Live channel", start: startLive, faults: ["stale", "offline"] },
+  locked: { name: "Copy-protected film", start: startLocked, faults: ["licence"] },
+  video: { name: "Film in a plain <video>", start: startVideo, faults: ["slow", "offline"] },
 };
+const SAVED = " The picture keeps moving until the saved seconds run out.";
 const FAULTS = {
-  missing: ["Delete pieces of the video", "The next pieces now answer “not found”."],
-  slow: ["Slow down the internet", "New data now arrives much too slowly."],
-  offline: ["Cut the internet", "Nothing gets through any more."],
+  missing: ["Delete pieces of the video", "The next pieces now answer “not found”." + SAVED],
+  slow: ["Slow down the internet", "New data now arrives much too slowly." + SAVED],
+  offline: ["Cut the internet", "Nothing gets through any more." + SAVED],
+  stale: ["Stop the live playlist", "The channel’s list of pieces still arrives, but nothing new is on it." + SAVED],
+  // The licence is needed before the first picture, so this one starts the film again.
+  licence: ["Refuse the licence", "The licence server now says no. The film was started again, and can’t begin.", true],
 };
 
 export default function Lab() {
   const video = useRef(null);
   const [choice, setChoice] = useState("shaka");
-  const [run, setRun] = useState(0);
+  const [run, setRun] = useState({ count: 0, fault: null });
   const [status, setStatus] = useState("loading");
   const [fault, breakIt] = useState(null);
 
@@ -34,7 +40,7 @@ export default function Lab() {
     const element = video.current;
     (async () => {
       await startNetwork();
-      await setFault(null);
+      await setFault(run.fault);
       const started = await PLAYERS[choice].start(element);
       if (cancelled) return started.stop();
       current = started;
@@ -54,12 +60,13 @@ export default function Lab() {
     };
   }, [choice, run]);
 
-  const restart = (next) => {
+  const restart = (next, withFault = null) => {
     setStatus("loading");
-    breakIt(null);
+    breakIt(withFault);
     setChoice(next);
-    setRun((n) => n + 1);
+    setRun(({ count }) => ({ count: count + 1, fault: withFault }));
   };
+  const doFault = (id) => (FAULTS[id][2] ? restart(choice, id) : setFault(id).then(() => breakIt(id)));
 
   return (
     <main className={styles.page}>
@@ -72,7 +79,7 @@ export default function Lab() {
         <div>
           <div className={styles.screen}>
             {/* A fresh element for every run, as a customer's app would do. */}
-            <video key={`${choice}-${run}`} ref={video} muted playsInline controls preload="auto" />
+            <video key={`${choice}-${run.count}`} ref={video} muted playsInline controls preload="auto" />
           </div>
           <p className={styles.credit}>
             “Spring” by <a href="https://studio.blender.org/films/spring/">Blender Foundation</a>, CC BY 4.0. Cropped and
@@ -82,7 +89,7 @@ export default function Lab() {
 
         <ol className={styles.steps}>
           <li>
-            <h2>Choose a player</h2>
+            <h2>Choose a video</h2>
             <div className={styles.buttons}>
               {Object.entries(PLAYERS).map(([id, { name }]) => (
                 <button key={id} aria-pressed={choice === id} onClick={() => restart(id)}>
@@ -95,16 +102,16 @@ export default function Lab() {
             <h2>Break it</h2>
             <div className={styles.buttons}>
               {PLAYERS[choice].faults.map((id) => (
-                <button key={id} aria-pressed={fault === id} disabled={status !== "ready" || fault !== null} onClick={() => setFault(id).then(() => breakIt(id))}>
+                <button key={id} aria-pressed={fault === id} disabled={status !== "ready" || fault !== null} onClick={() => doFault(id)}>
                   {FAULTS[id][0]}
                 </button>
               ))}
             </div>
             <p aria-live="polite">
-              {status === "loading" && "Loading the video."}
-              {status === "failed" && "The video couldn’t start. Reload the page to try again."}
+              {status === "loading" && !fault && "Loading the video."}
+              {status === "failed" && !fault && "The video couldn’t start. Reload the page to try again."}
               {status === "ready" && !fault && "Let it play for a few seconds first."}
-              {fault && `${FAULTS[fault][1]} The picture keeps moving until the saved seconds run out.`}
+              {fault && FAULTS[fault][1]}
             </p>
           </li>
           <li>

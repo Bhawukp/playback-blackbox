@@ -235,17 +235,13 @@ Each adapter maps a player's own API to the schema. **[verify]** every event and
 
 ## 12. Diagnosis
 
-Contract: `detect(timeline) => Finding[]`, pure and deterministic.
-```ts
-type Finding = {
-  id: string;                 // e.g. "segment-error-stall"
-  severity: "critical" | "warning" | "info";
-  checks: { ok: boolean; text: string }[]; // "4 of 4 checks agree", never a decimal
-  title: string; explanation: string; fix: string;
-  evidence: { t: number; eventIndex: number; note: string }[];
-};
-```
-Initial detectors: stall after segment 4xx/5xx; ABR oscillation; underrun after bandwidth drop / start bitrate too high;
+Built in Phase 3, in `packages/diagnose`. Each rule answers `found` (with checks and a fix), `no` (why it isn't this) or `unsure` (the notes can't
+tell). `diagnose(notes)` returns the cause, other possible causes, what was ruled out, what is unknown, and the error codes explained.
+No text from a report is used inside a sentence. Addresses are returned separately, and shown as plain text.
+
+The five rules: connection lost, licence failed, file missing or server failed, live playlist stopped, too slow.
+
+Later ideas: stall after segment 4xx/5xx; ABR oscillation; underrun after bandwidth drop / start bitrate too high;
 DRM licence failure and `output-restricted` keys; live manifest not advancing / live-edge drift; `QuotaExceededError` and
 memory pressure; decode errors and dropped-frame spikes per codec. Captured manifest bodies are also run through
 StreamDoctor's rules (port `src/lib/rules` from github.com/Bhawukp/streamdoctor) and Shaka errors are explained with

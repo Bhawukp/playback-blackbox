@@ -32,6 +32,18 @@ async function report(page) {
 }
 const states = (notes) => notes.filter((n) => n.k === "state").map((n) => n.s);
 
+/** Opens the file on the report page, and returns the answer. */
+async function read(page, path) {
+  await page.getByRole("link", { name: "Go to the report page" }).click();
+  await page.getByLabel("Choose a file").setInputFiles(path);
+  await expect(page.getByRole("heading", { name: "How we know" })).toBeVisible();
+  return page.getByRole("heading", { level: 1 });
+}
+async function choose(page, name, fault) {
+  await page.getByRole("button", { name }).click();
+  await expect(page.getByRole("button", { name: fault })).toBeEnabled({ timeout: 20_000 });
+}
+
 test("Shaka: missing pieces are in the report", async ({ page }) => {
   await open(page);
   await playedFor(page, 8);
@@ -50,10 +62,9 @@ test("Shaka: missing pieces are in the report", async ({ page }) => {
   console.log(`Shaka report: ${notes.length} notes, ${bytes.length} bytes, ${Math.round(notes.at(-1).t / 1000)} s`);
 
   // The same file, on the report page.
-  await page.getByRole("link", { name: "Go to the report page" }).click();
-  await page.getByLabel("Choose a file").setInputFiles(path);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The video froze and didn’t come back");
-  await expect(page.getByText(/video piece \d+ wasn’t found \(404\)/).first()).toBeVisible();
+  await expect(await read(page, path)).toHaveText("The video froze because a piece of it is missing on the server");
+  await expect(page.getByText("4 of 4 checks agree.")).toBeVisible();
+  await expect(page.getByText(/^Video piece \d+ wasn’t found \(404\)/).first()).toBeVisible();
 });
 
 test("Shaka: a lost connection is in the report", async ({ page }) => {
@@ -61,26 +72,59 @@ test("Shaka: a lost connection is in the report", async ({ page }) => {
   await playedFor(page, 8);
   await page.getByRole("button", { name: "Cut the internet" }).click();
   await frozen(page);
-  const { notes } = await report(page);
+  const { notes, path } = await report(page);
   // No answer at all is status 0, which is different from "not found".
   expect(notes.some((n) => n.k === "net" && n.status === 0 && n.err)).toBe(true);
   expect(notes.some((n) => n.k === "net" && n.status === 404)).toBe(false);
+  await expect(await read(page, path)).toHaveText("The video froze because the internet connection was lost");
+});
+
+test("Shaka: slow internet is recognised", async ({ page }) => {
+  await open(page);
+  await playedFor(page, 8);
+  await page.getByRole("button", { name: "Slow down the internet" }).click();
+  await frozen(page);
+  await page.waitForTimeout(9000); // long enough for one slow piece to arrive
+  const { path } = await report(page);
+  await expect(await read(page, path)).toHaveText(/because the internet was too slow for it$/);
+});
+
+test("a live channel that stops is recognised", async ({ page }) => {
+  await open(page);
+  await choose(page, "Live channel", "Stop the live playlist");
+  await page.waitForTimeout(6000);
+  await page.getByRole("button", { name: "Stop the live playlist" }).click();
+  await frozen(page);
+  await page.waitForTimeout(2000);
+  const { path } = await report(page);
+  await expect(await read(page, path)).toHaveText("The video froze because the live channel stopped sending new pieces");
+});
+
+test("a refused licence is recognised, and the same film plays with one", async ({ page }) => {
+  await open(page);
+  await choose(page, "Copy-protected film", "Refuse the licence");
+  await playedFor(page, 2);
+  await page.getByRole("button", { name: "Refuse the licence" }).click();
+  await page.waitForTimeout(5000);
+  const { path } = await report(page);
+  await expect(await read(page, path)).toHaveText("The video never started because its copy protection licence was refused");
 });
 
 test("plain <video>: a slow connection is in the report", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Plain <video>" }).click();
+  await page.getByRole("button", { name: "Film in a plain <video>" }).click();
   await expect(page.getByRole("button", { name: "Slow down the internet" })).toBeEnabled({ timeout: 20_000 });
   await playedFor(page, 2);
   await page.getByRole("button", { name: "Slow down the internet" }).click();
   await frozen(page);
   await page.waitForTimeout(1500);
-  const { header, notes } = await report(page);
+  const { header, notes, path } = await report(page);
 
   expect(header.player.name).toBe("video");
   expect(states(notes)).toEqual(expect.arrayContaining(["playing", "buffering"]));
   expect(notes.findLast((n) => n.k === "sample")).toMatchObject({ paused: false });
   expect(notes.findLast((n) => n.k === "sample").buf).toBeLessThan(2); // Chrome waits for a little more than nothing
+  await expect(await read(page, path)).toHaveText(/because it arrived too slowly$/);
 });
 
 test("notes survive a reload, on one timeline", async ({ page }) => {

@@ -16,20 +16,23 @@ const file = (lines, name = "test.blackbox") => ({
   mimeType: "application/octet-stream",
   buffer: gzipSync(lines.map((l) => (typeof l === "string" ? l : JSON.stringify(l))).join("\n")),
 });
+const BROKEN = "The video froze because a piece of it is missing on the server";
 const headline = (page) => page.getByRole("heading", { level: 1 });
 const slider = (page) => page.getByRole("slider", { name: "Moment in the recording" });
 
 async function openExample(page) {
   await page.goto("/r#example");
-  await expect(headline(page)).toHaveText("The video froze and didn’t come back");
+  await expect(headline(page)).toHaveText(BROKEN);
 }
 
 test("the home page leads to an example that explains itself", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "See an example report" }).click();
-  await expect(headline(page)).toHaveText("The video froze and didn’t come back");
+  await expect(headline(page)).toHaveText(BROKEN);
   await expect(headline(page)).toBeFocused();
-  await expect(page.getByText(/7\.3 seconds earlier: video piece 11 wasn’t found \(404\)/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How to fix it" })).toBeVisible();
+  await expect(page.getByText("4 of 4 checks agree.")).toBeVisible();
+  await expect(page.getByText("This isn’t a live channel.")).toBeVisible();
   // It opens at the freeze.
   await expect(page.getByRole("figure")).toContainText("Frozen");
 });
@@ -120,6 +123,10 @@ test("the keyboard moves through the recording", async ({ page }) => {
   await page.keyboard.press("End");
   await expect(slider(page)).toHaveAttribute("aria-valuetext", /^0:2\d, frozen/);
 
+  // Evidence leads to its moment.
+  await page.getByRole("button", { name: "Show the screen at 0:16" }).press("Enter");
+  await expect(slider(page)).toHaveAttribute("aria-valuetext", /^0:16, frozen/);
+
   const line = page.getByRole("button", { name: /Video piece 11 wasn’t found/ });
   await line.focus();
   await page.keyboard.press("Enter");
@@ -144,7 +151,9 @@ test("the ticket and the full notes can be copied", async ({ page, context }) =>
   await page.getByRole("button", { name: "Copy as a bug ticket" }).click();
   await expect(page.getByText("Bug ticket copied")).toBeVisible();
   const ticket = await page.evaluate(() => navigator.clipboard.readText());
-  expect(ticket).toContain("## The video froze and didn’t come back");
+  expect(ticket).toContain(`## ${BROKEN}`);
+  expect(ticket).toContain("**How to fix it:** Check that this file is on the server");
+  expect(ticket).toContain("- Yes: Video piece 11 wasn’t found (404), 6 times");
   expect(ticket).toContain("- 0:09: Video piece 11 wasn’t found (404), 6 times");
   expect(ticket).toContain("- `https://cdn.example.com/film/hi/11.mp4`");
   expect(ticket).toContain("- Browser: `Chrome 159 on Windows`");
@@ -154,6 +163,18 @@ test("the ticket and the full notes can be copied", async ({ page, context }) =>
   const lines = (await page.evaluate(() => navigator.clipboard.readText())).split("\n").map((l) => JSON.parse(l));
   expect(lines[0].v).toBe(1);
   expect(lines.length).toBeGreaterThan(90);
+});
+
+test("when nothing fits, the page says that it doesn’t know", async ({ page }) => {
+  const notes = [{ t: 0, k: "state", s: "playing" }];
+  for (let t = 500; t <= 20_000; t += 500) notes.push({ t, k: "sample", pos: Math.min(t, 9000) / 1000, buf: 9, res: 720 });
+  notes.push({ t: 9100, k: "state", s: "buffering" }, { t: 9200, k: "error", code: 3016, from: "shaka" });
+  await page.goto("/r");
+  await page.getByLabel("Choose a file").setInputFiles(file([header, ...notes]));
+  await expect(headline(page)).toHaveText("The video froze and didn’t come back");
+  await expect(page.getByText(/We don’t know why/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What to try" })).toBeVisible();
+  await expect(page.getByText(/VIDEO_ERROR/)).toBeVisible();
 });
 
 test("a long recording opens close to the problem", async ({ page }) => {
@@ -181,7 +202,7 @@ for (const width of [390, 760, 1280]) {
     await page.goto("/r");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await page.getByRole("link", { name: "See an example" }).click();
-    await expect(headline(page)).toHaveText("The video froze and didn’t come back");
+    await expect(headline(page)).toHaveText(BROKEN);
     await page.getByRole("heading", { name: "The full notes" }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
