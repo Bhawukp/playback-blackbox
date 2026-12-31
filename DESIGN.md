@@ -146,52 +146,47 @@ hash and bodies have a cap.
   send identity encoding. Retry with exponential backoff and jitter; give up after N attempts and keep it for the next start.
 - **De-duplication:** the client-generated `id` makes retries idempotent (`INSERT ... ON CONFLICT DO NOTHING`).
 
-## 8. Ingest API (Cloudflare Worker)
+## 8. Server (Cloudflare Worker and D1)
 
-| Method | Path | Auth | Notes |
+Built in Phase 4 in `apps/server`. **One server is one project.** The first design had a table of projects, but each customer runs their
+own server, so it was never needed.
+
+| Method | Path | Who | Notes |
 |---|---|---|---|
-| `POST` | `/v1/recordings` | `X-Blackbox-Key: <ingest key>` | Body: recording (gzip or identity). Metadata summary in a small header `X-Blackbox-Meta` (base64url JSON: id, trigger, player, device class, error code, duration). Returns `{ id, shareId }` |
-| `GET` | `/v1/recordings/:shareId` | none (unlisted link) | Returns the stored blob as plain binary. The page unpacks it, with a size guard |
-| `GET` | `/v1/projects/:projectId/recordings` | `Authorization: Bearer <admin key>` | Paged list of metadata, filters: trigger, player, device class, error code, date |
-| `DELETE` | `/v1/recordings/:shareId` | admin key | Manual deletion |
+| `POST` | `/v1/reports` | `X-Blackbox-Key`: public key | Body: the report file. `X-Blackbox-Id`: made by the browser, so sending twice stores it once. Returns `{ share }` |
+| `GET` | `/v1/reports/:share` | anyone who has the link | Plain binary. The page unpacks it, with a size guard |
+| `GET` | `/v1/reports?before=` | `Authorization: Bearer` admin key | `{ reports: [{ share, at, size }], more, keepDays }`, newest first, 100 at a time |
+| `DELETE` | `/v1/reports/:share` | admin key | |
+| `POST` | `/v1/codes` | admin key | A one-viewer code: 6 letters and digits, valid for 48 hours |
+| `GET` | `/v1/codes/:code` | public key | `{ left }` in milliseconds, because the clock of a TV is often wrong |
+| `GET` | `/health` | anyone | |
 
-- **Keys:** each project has a public, write-only **ingest key** (it ships in client code) and a secret **admin key**
-  (hash stored). A leaked ingest key can only add recordings, and is rate-limited.
-- **Limits:** body ≤ **1.9 MB** (D1 BLOB limit is 2,000,000 bytes); 413 above. Per-key and per-IP rate limits
-  (the docs don't say whether the Workers Rate Limiting binding works on the Free plan; test it on the first deploy.
-  Fallback: a per-minute counter row in D1).
-- **CORS:** `POST` from any origin (SDK runs on customer sites); `GET` blob only from the viewer origin.
-- **Retention:** a daily Cron Trigger deletes recordings older than the project's TTL (default 14 days).
-- **Share IDs:** 128-bit random, base64url. Not derived from the client `id`.
+- **The server never opens a report.** The inbox downloads the newest ones and runs the five rules in the browser. So nothing in a request
+  has to be trusted as a summary, and better rules also improve old reports.
+- **Keys:** the public key is a Worker secret only for convenience. Of the admin key, only the SHA-256 hash is stored. That is enough,
+  because the key is 256 random bits and can't be guessed. Keys are compared in constant time.
+- **Limits:** 1 MB per report, 1,000 reports and 20 MB in 24 hours (counted from an index, no extra writes), and 30 a minute for one IP address
+  with Cloudflare's rate limiter, when the plan allows it. The IP address is never stored.
+- **Storage:** as base64 text. In a local test it was up to three times as fast as a BLOB for a whole request (1 MB: 58 against 172 ms to write), which
+  matters with 10 ms of CPU. It takes a third more space: 20 MB a day for 14 days is about 375 MB of the free 500.
+- **CORS:** any origin, no cookies. The admin key is typed by the developer and travels in a header.
+- **Links:** `/r#from=<address of the report>`. What follows `#` isn't sent to the host of the website, so Vercel never learns which report is read.
+- **Retention:** a cron job every night at 03:00 UTC, 14 days by default.
+- **Measured:** 4 rows written for each stored report (a row, two automatic indexes and one of ours), and 1 reported for a delete.
 
-### D1 schema (sketch)
-```sql
-CREATE TABLE projects (
-  id TEXT PRIMARY KEY, name TEXT NOT NULL,
-  ingest_key TEXT NOT NULL UNIQUE, admin_key_hash TEXT NOT NULL,
-  retention_days INTEGER NOT NULL DEFAULT 14, created_at INTEGER NOT NULL
-);
-CREATE TABLE recordings (
-  id TEXT PRIMARY KEY,               -- client uuid (idempotency)
-  share_id TEXT NOT NULL UNIQUE,
-  project_id TEXT NOT NULL REFERENCES projects(id),
-  created_at INTEGER NOT NULL,
-  trigger TEXT, player TEXT, device_class TEXT, error_code TEXT, duration_ms INTEGER,
-  encoding TEXT NOT NULL,            -- gzip | identity
-  size INTEGER NOT NULL,
-  body BLOB NOT NULL
-);
-CREATE INDEX recordings_project_time ON recordings(project_id, created_at DESC);
-CREATE INDEX recordings_created ON recordings(created_at);
-```
-A separate `chunks` table is only needed if recordings exceed 1.9 MB compressed; v1 rejects those instead.
+### Sending, in the package
+1. The report is written to IndexedDB. `report()` resolves now.
+2. It is compressed and sent. 2xx: done. 5xx, 408, 429 or no answer: try again after about 5, 10, 20 seconds and so on, up to 5 minutes, 12 times. Other
+   answers are final, and the console says why.
+3. It also tries at once when the internet returns, and on the next visit. Unsent reports are kept for a week, and go only to the server they were made for.
+4. Automatic reports go after ten seconds, or as the page closes if they are under 60 KB uncompressed. An empty record stays behind to count the five a day.
 
 ### Free-tier capacity (checked 29 Dec 2026 on developers.cloudflare.com)
 | Limit (Free) | Value | Effect |
 |---|---|---|
 | D1 database size | **500 MB** per database (5 GB per account, 10 databases) | ~4,000–25,000 recordings at 20–120 KB; TTL keeps it bounded |
 | D1 BLOB / row size | 2 MB | Hard cap on one recording |
-| D1 rows written | 100,000 / day | Plan for about 10,000 uploads/day (inserts also write indexes, and deletes count) **[verify]** by measuring `meta.rows_written` |
+| D1 rows written | 100,000 / day, and queries fail after that | A stored report costs 4. Our own limit of 1,000 a day stays far below |
 | D1 rows read | 5 M / day | Listing must use the indexes, never full scans |
 | Workers requests | 100,000 / day | Plenty for a portfolio project |
 | Workers CPU | 10 ms / request | Never parse or decompress bodies in the Worker |
@@ -223,7 +218,7 @@ Each adapter maps a player's own API to the schema. **[verify]** every event and
 
 ## 11. Viewer
 
-- Pages: `/` website, `/r` open a file, `/r/[shareId]` a shared report, `/p` inbox (admin key kept in local storage), `/zoo`, `/docs`.
+- Pages: `/` website, `/r` open a file or a shared report, `/inbox` (admin key kept in local storage), `/zoo`, `/docs`.
 - **Built in Phase 2:** lanes for picture, saved ahead, downloads and quality, drawn with SVG and HTML; a slider for the keyboard; a list of
   events in plain words. The rest of the next point is a later option.
 - **Timeline:** aligned lanes for state, buffer (area), bitrate/resolution (steps), network waterfall, DRM, errors,

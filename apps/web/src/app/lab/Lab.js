@@ -8,7 +8,8 @@ import { startLive, startLocked, startShaka, startVideo } from "./players";
 import styles from "./lab.module.css";
 
 /* This is all the Black Box code a customer writes: make a box, attach the player, report. */
-const box = createBlackbox();
+const server = process.env.NEXT_PUBLIC_BLACKBOX_SERVER; // without it, reports are saved as files
+const box = createBlackbox({ server, key: process.env.NEXT_PUBLIC_BLACKBOX_KEY });
 
 const PLAYERS = {
   shaka: { name: "Film", start: startShaka, faults: ["missing", "slow", "offline"] },
@@ -32,6 +33,7 @@ export default function Lab() {
   const [run, setRun] = useState({ count: 0, fault: null });
   const [status, setStatus] = useState("loading");
   const [fault, breakIt] = useState(null);
+  const [reported, setReported] = useState(false);
 
   useEffect(() => {
     let current = null;
@@ -72,7 +74,8 @@ export default function Lab() {
     <main className={styles.page}>
       <h1>Break a video, get a report</h1>
       <p className={styles.lede}>
-        A test page for the recorder. The video, the downloads and the failures are real. Nothing leaves this device.
+        A test page for the recorder. The video, the downloads and the failures are real.{" "}
+        {server ? "Your report goes to our server and is deleted after 14 days." : "Nothing leaves this device."}
       </p>
 
       <div className={styles.columns}>
@@ -117,7 +120,7 @@ export default function Lab() {
           <li>
             <h2>Report it</h2>
             <div className={styles.buttons}>
-              <button className={styles.main} onClick={() => box.report({ note: "It froze" })}>
+              <button className={styles.main} onClick={() => box.report({ note: "It froze" }).then(() => setReported(true))}>
                 Report a problem
               </button>
               <button onClick={() => restart(choice)}>Start again</button>
@@ -126,9 +129,12 @@ export default function Lab() {
           </li>
           <li>
             <h2>Read it</h2>
-            <p>Your browser saved a file ending in “.blackbox”. Drop it on the report page.</p>
+            <p role="status">
+              {!server && "Your browser saved a file ending in “.blackbox”. Drop it on the report page."}
+              {server && (reported ? "Reported. Open the inbox on any computer to read it." : "After you report, it appears in the inbox.")}
+            </p>
             <div className={styles.buttons}>
-              <Link href="/r">Go to the report page</Link>
+              <Link href={server ? "/inbox" : "/r"}>{server ? "Go to the inbox" : "Go to the report page"}</Link>
             </div>
           </li>
         </ol>

@@ -2,14 +2,17 @@
 
 A flight recorder for web video players. When a viewer says "it froze", you find out what went wrong.
 
-**Not released yet.** Recording works. Sending reports to a server comes later, so today a report is saved as a file.
+**Not released yet.** Recording and sending work.
 
 ## Use it
 
 ```js
 import { createBlackbox } from "playback-blackbox";
 
-const box = createBlackbox();
+const box = createBlackbox({
+  server: "https://your-black-box-server", // without it, a report is saved as a file
+  key: "YOUR_PUBLIC_KEY",
+});
 
 const detach = box.attach(player);  // the player you already have
 box.report({ note: "It froze" });   // from your "Report a problem" button
@@ -35,9 +38,21 @@ For Shaka, attach **before** `player.load()`, so that the first requests are wri
 | Option | Meaning |
 |---|---|
 | `mode: "on-demand"` | The default. Nothing leaves the device until you call `report()` |
-| `mode: "automatic"` | Also saves a report after a serious error or an 8-second freeze, five a day at most. They stay on the device until sending is ready |
+| `mode: "automatic"` | Also saves a report after a serious error or an 8-second freeze, five a day at most. Needs a `server` |
 | `mode: "off"` | Records nothing |
-| `server`, `key` | Your own server. Not used yet |
+| `server` | Address of [your own server](https://github.com/Bhawukp/playback-blackbox/tree/main/apps/server). There is no default, so nothing is ever sent to us |
+| `key` | Your public key. It can only add reports, so it may be in your website's code |
+
+## Sending
+
+`await box.report()` is done when the report is safe on the device. Sending goes on behind the scenes: if the internet or the server fails, it
+tries again, also on the viewer's next visit within a week. The server stores each report once.
+
+**One viewer with trouble?** Make a link in the inbox, such as `your-site.com/watch?blackbox=K7P2XM`. The device that opens it acts as
+`automatic` for 48 hours. On a TV, let the viewer type the code, then reload with it: `location.search = "?blackbox=" + code`. The page that opens
+must call `createBlackbox`. It never overrules `mode: "off"`.
+
+If your site has a Content Security Policy, add your server to `connect-src`.
 
 ## What it writes down
 

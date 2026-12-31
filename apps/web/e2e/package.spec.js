@@ -1,32 +1,10 @@
 // The package alone, from a script tag, on an empty page. No website code is involved.
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { readReport } from "playback-blackbox/format";
+import { openEmpty, path } from "./empty.js";
 
-const path = fileURLToPath(new URL("../../../packages/recorder/dist/legacy.js", import.meta.url));
-
-test.beforeEach(async ({ page }) => {
-  await page.route("**/empty", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Empty</title>" }));
-  await page.goto("/empty");
-  await page.addScriptTag({ path });
-  await page.evaluate(() => {
-    window.fakePlayer = () =>
-      Object.assign(new EventTarget(), { getMediaElement: () => null, getStats: () => ({}), isBuffering: () => false, isLive: () => false });
-    window.readStore = async (name) => {
-      // Opening a database that isn't there would create it, empty.
-      if (!(await indexedDB.databases()).some((db) => db.name === "playback-blackbox")) return [];
-      return new Promise((ok) => {
-        const request = indexedDB.open("playback-blackbox");
-        request.onsuccess = () => {
-          const db = request.result;
-          const all = db.transaction(name).objectStore(name).getAll();
-          all.onsuccess = () => (db.close(), ok(all.result));
-        };
-      });
-    };
-  });
-});
+test.beforeEach(({ page }) => openEmpty(page));
 
 test("a mistake of ours never reaches the player", async ({ page }) => {
   const errors = [];

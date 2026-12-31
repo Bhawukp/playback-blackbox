@@ -1,5 +1,5 @@
 /**
- * The public API, as locked in PLAN.md section 1. Phase 1 implements it.
+ * The public API, as locked in PLAN.md section 1.
  * Changing a name here changes the code that customers write, so it needs the owner's approval.
  */
 
@@ -14,7 +14,10 @@
 export type Mode = "on-demand" | "automatic" | "off";
 
 export interface BlackboxOptions {
-  /** Address of your own Black Box server. Without it, reports are saved as files. There is no default address. */
+  /**
+   * Address of your own Black Box server. There is no default address. Without it, `report()` saves a file, and
+   * automatic reports stay on the device.
+   */
   server?: string;
   /** Your project's public key. It can only add reports, so it is safe in client code. */
   key?: string;
@@ -29,6 +32,6 @@ export interface ReportOptions {
 export interface Blackbox {
   /** Pass the player you already have: a Shaka player, an Hls object or a `<video>`. Returns a detach function. */
   attach(player: object): () => void;
-  /** Call this from your "Report a problem" button. */
+  /** Call this from your "Report a problem" button. Resolves when the report is safe on the device. Sending goes on behind the scenes. */
   report(options?: ReportOptions): Promise<void>;
 }

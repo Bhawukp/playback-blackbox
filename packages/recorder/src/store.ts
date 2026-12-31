@@ -3,6 +3,8 @@
 import { KEEP_MS, type Line } from "./memory.ts";
 
 const DAY = 86_400_000;
+/** A report that hasn't been sent stays a week, for a viewer who comes back later. */
+const WEEK = 7 * DAY;
 let opening: Promise<IDBDatabase> | undefined;
 
 const done = <T>(request: IDBRequest<T>) =>
@@ -25,7 +27,7 @@ function open(): Promise<IDBDatabase> {
     };
     // Tidy up what other tabs and earlier visits left behind.
     const both = db.transaction(["notes", "reports"], "readwrite");
-    for (const [name, age] of [["notes", KEEP_MS], ["reports", DAY]] as const) {
+    for (const [name, age] of [["notes", KEEP_MS], ["reports", WEEK]] as const) {
       const cursor = both.objectStore(name).index("at").openCursor(IDBKeyRange.upperBound(Date.now() - age));
       cursor.onsuccess = () => {
         cursor.result?.delete();
@@ -57,10 +59,33 @@ export async function saveNotes(id: string, lines: Line[]): Promise<void> {
   };
 }
 
-export async function countReports(): Promise<number> {
-  return done((await store("reports", "readonly")).index("at").count(IDBKeyRange.lowerBound(Date.now() - DAY)));
+export interface Kept {
+  at: number;
+  text: string;
+  /** Made by us after an error or a freeze, not by the viewer. */
+  auto: boolean;
+  /** The server that it is meant for. Not set: it stays on the device. */
+  to?: string;
+  /** Don't send it before this time, because it isn't finished yet. */
+  after?: number;
 }
 
-export async function saveReport(id: string, text: string): Promise<void> {
-  await done((await store("reports", "readwrite")).put({ at: Date.now(), text }, id));
+/** How many reports we made by ourselves in the last day. */
+export async function countAutomatic(): Promise<number> {
+  const today: Kept[] = await done((await store("reports", "readonly")).index("at").getAll(IDBKeyRange.lowerBound(Date.now() - DAY)));
+  return today.filter((report) => report.auto).length;
+}
+
+export async function putReport(id: string, report: Kept): Promise<void> {
+  await done((await store("reports", "readwrite")).put(report, id));
+}
+
+export async function removeReport(id: string): Promise<void> {
+  await done((await store("reports", "readwrite")).delete(id));
+}
+
+export async function unsentReports(server: string): Promise<[string, Kept][]> {
+  const reports = await store("reports", "readonly");
+  const [ids, all] = await Promise.all([done(reports.getAllKeys()), done<Kept[]>(reports.getAll())]);
+  return all.map((report, i): [string, Kept] => [String(ids[i]), report]).filter(([, report]) => report.to === server);
 }

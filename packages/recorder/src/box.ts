@@ -3,7 +3,8 @@ import { pack, saveFile } from "./file.ts";
 import { Memory, type Line } from "./memory.ts";
 import type { Adapter, Recorder, State } from "./recorder.ts";
 import { followShaka, isShaka } from "./shaka.ts";
-import { countReports, loadNotes, saveNotes, saveReport } from "./store.ts";
+import { Sender } from "./send.ts";
+import { countAutomatic, loadNotes, putReport, saveNotes } from "./store.ts";
 import type { Blackbox, BlackboxOptions, ReportOptions } from "./types.ts";
 import { FORMAT_VERSION } from "./version.ts";
 import { followVideo } from "./video.ts";
@@ -15,6 +16,8 @@ const SAVE_EVERY = 4; // ticks, so every two seconds
 const LONG_FREEZE_MS = 8000;
 const AFTER_MS = 10_000;
 const REPORTS_PER_DAY = 5;
+const ONE_VIEWER_MS = 172_800_000; // 48 hours
+const ONE_VIEWER = "blackbox:until";
 const nothing = () => {};
 
 /** The database may lose a write while the page is closing. This small, instant storage doesn't. */
@@ -58,8 +61,19 @@ function findRecording(slot: string): { id: string; startedAt: number; old: bool
   return { ...fresh, old: false };
 }
 
+/** One-viewer mode: until when does this device send reports by itself? */
+function untilWhen(): number {
+  try {
+    const until = Number(localStorage.getItem(ONE_VIEWER));
+    return until - Date.now() <= ONE_VIEWER_MS ? until : 0; // the clock of this device was changed
+  } catch {
+    return 0;
+  }
+}
+
 export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
-  const { server, mode = "on-demand" } = options;
+  const { server, key, mode = "on-demand" } = options;
+  const sender = server && mode !== "off" && typeof window !== "undefined" ? new Sender(server, key) : undefined;
   const slot = `blackbox:${boxes++}`;
   const memory = new Memory();
   let warned = false;
@@ -77,7 +91,8 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
   let played = false;
   let jumped = -Infinity;
   let lastSample = "";
-  let finishAuto: (() => void) | undefined;
+  let finishAuto: ((closing?: boolean) => void) | undefined;
+  let oneViewer = sender ? untilWhen() : 0;
 
   /** We say it once, and never break the page. */
   const problem = (error: unknown) => {
@@ -144,20 +159,25 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
 
   /** Automatic mode: save at once, in case the page closes, and again after ten seconds to show whether it recovered. */
   function saveAutomatically(type: string) {
-    if (mode !== "automatic" || finishAuto) return;
+    if ((mode !== "automatic" && oneViewer < Date.now()) || finishAuto) return;
     const id = newId();
     const trigger = { type, t: now() };
-    const put = () => void saveReport(id, write(id, trigger)).catch(nothing);
+    const put = (finished: boolean, closing = false) => {
+      const text = write(id, trigger);
+      if (closing) sender?.lastChance(id, text);
+      (sender ? sender.keep(id, text, true, finished) : putReport(id, { at: Date.now(), text, auto: true })).catch(nothing);
+    };
     const timer = setTimeout(() => finishAuto?.(), AFTER_MS);
-    finishAuto = safe(() => {
+    finishAuto = safe((closing?: boolean) => {
       clearTimeout(timer);
       finishAuto = undefined;
-      put();
+      put(true, closing);
     });
-    countReports().then((count) => {
-      if (count < REPORTS_PER_DAY) return put();
-      clearTimeout(timer);
-      finishAuto = nothing; // this device has sent enough for today
+    countAutomatic().then((count) => {
+      if (count >= REPORTS_PER_DAY) {
+        clearTimeout(timer);
+        finishAuto = nothing; // this device has sent enough for today
+      } else if (finishAuto) put(false);
     }, nothing);
   }
 
@@ -166,6 +186,7 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
     started = true;
     recording = findRecording(slot);
     clock = performance.now() - (Date.now() - recording.startedAt);
+    void sender?.flush(); // what an earlier visit couldn't send
     if (!recording.old) return;
     rec.note("page", { a: "reload" });
     const last = unstash(slot);
@@ -183,6 +204,17 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
     // hls.js has its own adapter in Phase 6. Until then, the <video> underneath gives the basics.
     if ("attachMedia" in target && "media" in target) return followVideo(rec, () => (target as { media: HTMLMediaElement | null }).media, "hls.js");
     return undefined;
+  }
+
+  // A link that ends in "?blackbox=CODE" makes this one device send reports by itself. We look now, because an app may
+  // change the address before its player exists.
+  const code = sender && new URLSearchParams(location.search).get("blackbox");
+  if (sender && code) {
+    sender.check(code).then((left) => {
+      if (left <= 0) return console.warn("[Black Box] This one-viewer code has expired or doesn't exist.");
+      oneViewer = Date.now() + Math.min(left, ONE_VIEWER_MS);
+      localStorage.setItem(ONE_VIEWER, String(oneViewer)); // blocked storage: it works until the page closes
+    }).catch(nothing);
   }
 
   return {
@@ -212,8 +244,10 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
           TICK_MS,
         );
         const page = safe((event: Event) => {
-          if (event.type !== "visibilitychange") rec.note("page", { a: event.type });
-          else {
+          if (event.type !== "visibilitychange") {
+            rec.note("page", { a: event.type });
+            if (event.type === "online") sender?.retry();
+          } else {
             rec.note("page", { a: document.visibilityState });
             if (document.visibilityState === "hidden") save();
           }
@@ -221,7 +255,7 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
         const leave = safe((event?: Event) => {
           if (event) stash(slot, unsaved);
           save();
-          finishAuto?.();
+          finishAuto?.(Boolean(event));
         });
         document.addEventListener("visibilitychange", page);
         addEventListener("online", page);
@@ -255,9 +289,10 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
         await restored;
         const trigger = { type: "report", t: now(), ...(note ? { note: String(note).slice(0, 1000) } : {}) };
         rec.note("report");
-        const file = await pack(write(newId(), trigger));
-        if (server) console.warn("[Black Box] This version can't send reports to a server yet, so the report was saved as a file.");
-        saveFile(file, new Date());
+        const id = newId();
+        const text = write(id, trigger);
+        if (sender) await sender.keep(id, text, false);
+        else saveFile(await pack(text), new Date());
       } catch (error) {
         problem(error);
       }

@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { readReport } from "playback-blackbox/format";
+import { addressFromLink, fetchReport } from "../../lib/server";
 import Report from "./Report";
 import styles from "./report.module.css";
 
 const EXAMPLE = "#example";
 
-/* Opens a report file in the browser. Nothing is uploaded. */
+/* Opens a report in the browser: a file, or one from a link to somebody's own server. Nothing is uploaded. */
 export default function Reader() {
   const [opened, setOpened] = useState(null); // { report, name, key }
   const [problem, setProblem] = useState(null);
@@ -53,11 +54,20 @@ export default function Reader() {
   }, [open]);
 
   useEffect(() => {
-    const check = () => location.hash === EXAMPLE && openExample();
+    const check = () => {
+      if (location.hash === EXAMPLE) openExample();
+      else if (location.hash.startsWith("#from=")) {
+        const address = addressFromLink(location.hash);
+        open(async () => {
+          if (!address) throw new Error("This link is damaged. Ask for it again, and copy all of it.");
+          return fetchReport(address);
+        }, address && `Report from ${new URL(address).host}`);
+      }
+    };
     check();
     addEventListener("hashchange", check);
     return () => removeEventListener("hashchange", check);
-  }, [openExample]);
+  }, [open, openExample]);
 
   // A file can be dropped anywhere on the page.
   useEffect(() => {

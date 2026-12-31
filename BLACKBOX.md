@@ -2,7 +2,7 @@
 
 > **For the next agent: read [PLAN.md](./PLAN.md) first (locked, wins where files differ), then the
 > [Handoff](#handoff-start-here) section, then [DESIGN.md](./DESIGN.md).**
-> Owner: Bhawuk Pahuja (@Bhawukp). Last updated 30 Dec 2026: Phase 3 built.
+> Owner: Bhawuk Pahuja (@Bhawukp). Last updated 31 Dec 2026: Phase 4 built.
 
 ---
 
@@ -54,7 +54,11 @@ shows the cause. Full technical design: [DESIGN.md](./DESIGN.md).
   Real recordings are kept as tests in `packages/diagnose/tests/recordings`.
 - Two lessons. Shaka's `error` state is often written while saved video still plays. And a player can say "playing" while the picture
   stands still, so the film's position has the last word.
-- ⏭️ **Next: Phase 4, Server**, after the owner has tried Phase 3.
+- ✅ **Phase 4, Server** (31 Dec 2026): `apps/server` (guide in its README), sending in `packages/recorder/src/send.ts`, `/inbox`, links as `/r#from=`, one-viewer
+  codes. Waiting for the owner: deploy on Cloudflare, report on a phone, and put the real load numbers in the README.
+- For tests: Chrome doesn't let a made-up page (`page.route`) call a server on this computer. Use a real page. Playwright doesn't see requests that a page sends
+  while it closes, so check those on the server.
+- ⏭️ **Next: Phase 5, Website and Bug Zoo**, after the owner has tried Phase 4.
 
 ### Decisions already made
 - Shaka Player is the reference adapter; `<video>` comes with it in Phase 1, and hls.js in Phase 6.

@@ -272,17 +272,20 @@ which had scored 93, gave only 60 to 70 in the same test. So the laptop was slow
 
 ### Phase 4: Server
 **Build**
-- [ ] The Worker: receive, fetch by link, list, delete, delete after 14 days
-- [ ] A public key that can only add reports, and a secret admin key that is stored hashed
-- [ ] Limits on size and number of requests, and no storing of IP addresses
-- [ ] Sending with retries, and no duplicates
-- [ ] Inbox: similar reports grouped together, newest first
-- [ ] One-viewer mode: create a link or code that expires after 48 hours
-- [ ] Setup guide written for a frontend engineer, with every command
+- [x] The Worker: receive, fetch by link, list, delete, delete after 14 days
+- [x] A public key that can only add reports, and a secret admin key that is stored hashed
+- [x] Limits on size and number of requests, and no storing of IP addresses
+- [x] Sending with retries, and no duplicates
+- [x] Inbox: similar reports grouped together, newest first
+- [x] One-viewer mode: create a link or code that expires after 48 hours
+- [x] Setup guide written for a frontend engineer, with every command
 
 **Owner's part:** create a free Cloudflare account and run the deploy commands from the guide.
 
 **Done when** the owner reports a freeze on a phone and opens the link on a laptop. Load test results are in the README.
+
+**Built on 31 Dec 2026** and tested on a laptop with Cloudflare's own local engine. **Not done yet:** the owner's deploy, the test with a real phone, and the
+load numbers of the real server. We also learn then whether the free plan includes the rate limiter. If not, delete one line; our daily limits stay.
 
 ### Phase 5: Website and Bug Zoo
 **Build**

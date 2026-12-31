@@ -2,10 +2,10 @@
 
 A flight recorder for web video players. When a viewer says "it froze", you see what went wrong and how to fix it.
 
-> **Status:** early build. The recorder works with Shaka Player and plain `<video>`, saves reports as files, and the
-> website opens them, names the cause and suggests a fix. The npm package isn't released yet. The [plan](./PLAN.md) shows what is done and what is next.
+> **Status:** early build. The recorder works with Shaka Player and plain `<video>`. Reports go to your own free server or to a file, and the
+> website sorts them, names the cause and suggests a fix. The npm package isn't released yet. The [plan](./PLAN.md) shows what is done and what is next.
 
-## How it will work
+## How it works
 
 ```js
 import { createBlackbox } from "playback-blackbox";
@@ -43,13 +43,34 @@ box.report();       // from your "Report a problem" button
 If none of them fits, it says "we don't know", and shows what it ruled out. A plain `<video>` hides its downloads, so there it can only
 recognise a lost connection and a video that arrives too slowly.
 
+## Your own server
+
+Reports go to a small server on your own free Cloudflare account. [The guide](./apps/server/README.md) has every command and takes about ten
+minutes. Then `/inbox` on the website shows your reports, with the same problems grouped together.
+
+| Mode | When a report is sent |
+|---|---|
+| `on-demand` (default) | When the viewer reports a problem |
+| One viewer | By itself, for one device, for 48 hours. The inbox makes the link |
+| `automatic` | By itself after an error or a long freeze, five a day for each device |
+| `off` | Never |
+
+A report survives a lost connection, a busy server and a closed page: it waits on the device and is sent later, once.
+
+**Speed, measured on a laptop** with the local version of Cloudflare's engine and reports of 25 KB. Numbers from the real server will follow.
+
+| | Half within | 95% within | Failed |
+|---|---|---|---|
+| Store 25 reports, 5 at once | 530 ms | 608 ms | 0 |
+| Read 200 times, 10 at once | 135 ms | 231 ms | 0 |
+
 ## Run it
 
 You need [Node 24](https://nodejs.org) and Google Chrome.
 
 ```bash
 npm install
-npm run dev        # the website, at http://localhost:3000, the recorder test page at /lab, the report page at /r
+npm run dev        # the website, at http://localhost:3000, the recorder test page at /lab, the report page at /r, the inbox at /inbox
 npm test           # unit and server tests
 npm run test:e2e   # the website in real Chrome
 npm run lint
@@ -59,7 +80,7 @@ npm run lint
 
 1. Import this repo in Vercel.
 2. Set **Root Directory** to `apps/web`. Leave every other setting as it is.
-3. Deploy. No environment variables are needed yet.
+3. Deploy. Environment variables are optional: with [these two](./apps/server/README.md#use-it), the test page sends to your server instead of saving a file.
 
 ## Credits
 

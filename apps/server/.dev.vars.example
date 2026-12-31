@@ -1,0 +1,5 @@
+# Keys for trying the server on your own computer. Copy this file to ".dev.vars".
+# Never use these on a real server. "npm run keys" makes real ones.
+PUBLIC_KEY=public-key-for-this-computer
+# The admin key that belongs to this is: admin-key-for-this-computer
+ADMIN_KEY_HASH=bd6e8a3bbfe3bb65fe81af1bda4f5f488e00b1cdf3b75d4ab2d676415cce1316
