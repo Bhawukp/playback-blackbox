@@ -24,11 +24,11 @@ export default function Report({ report, name }) {
   // Screen readers continue from the answer, not from the button that has just disappeared.
   useEffect(() => title.current.focus({ preventScroll: true }), []);
 
-  // On a phone the screen is far above this list, so bring it back into view.
+  // On a phone the screen is far above this list, so bring it back into view. We jump, because a browser may cut a smooth
+  // scroll short on a slow device, and then the screen is never seen.
   const show = (t) => {
     setMoment(t);
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    screen.current.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+    screen.current.scrollIntoView({ block: "nearest" });
   };
 
   const copy = async (what, text) => {
