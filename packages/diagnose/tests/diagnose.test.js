@@ -13,7 +13,9 @@ const RECORDINGS = {
   "slow-internet-plain-video": "slow",
   "connection-cut-plain-video": "connection", // found by the accuracy test
   "slow-start-plain-video": "slow", // found by the accuracy test
+  "slow-plain-video-in-steps": "slow", // found by the accuracy test
   "damaged-pieces": "server", // found by the accuracy test
+  "damaged-pieces-restart": "server", // found by the accuracy test
   "licence-refused": "licence",
   "live-stopped": "stale",
   "healthy-live": null,
@@ -85,6 +87,32 @@ test("offline for a moment, long before the freeze, isn't the cause", () => {
   const result = ask(opened(), { t: 3000, k: "page", a: "offline" }, { t: 4000, k: "page", a: "online" }, pieces(5000, 20000), failed(21000, "video", { status: 503 }), play(30000, 35000, (t) => (t < 20000 ? 10 : drains(30000)(t))));
   assert.equal(idOf(result), "server");
   assert.match(result.cause.because, /server failed/);
+});
+
+test("a plain video on a very slow connection, reported right after the freeze", () => {
+  // Only a tenth of a second arrives for each second. Nothing can be seen of that in the second after the freeze.
+  const plain = [state(0, "loading"), { t: 1, k: "source", url: "/a.mp4" }, state(200, "playing")];
+  const saved = (freeze) => (t) => Math.max(1, 1 + (freeze - t) * 0.0009);
+  const result = ask(plain, play(9000, 10000, saved(9000)));
+  assert.equal(idOf(result), "slow");
+  // Later, it is clear that nothing came at all. Then we don't call it slow.
+  assert.equal(idOf(ask(plain, play(9000, 16000, saved(9000)))), null);
+});
+
+test("a film that ends far too early isn't a normal end", () => {
+  const film = (dur) => [...opened({ dur }), ...pieces(300, 29000), ...play(30000, 30000, drains(30000)), state(30000, "ended"), { t: 32000, k: "report" }];
+  const early = tellStory(film(180).sort((a, b) => a.t - b.t));
+  assert.equal(early.headline, "The video ended too early");
+  assert.match(early.detail, /stopped at 30 seconds, but it is 3 min/);
+  assert.equal(tellStory(film(31).sort((a, b) => a.t - b.t)).trouble, false);
+  // Older reports don't hold the length.
+  assert.equal(tellStory(film(undefined).sort((a, b) => a.t - b.t)).trouble, false);
+});
+
+test("a long wait after a jump is a freeze, also when the player gives up and pauses", () => {
+  const jump = (wait) => tellStory([...opened(), ...play(9000, 9000, () => 5), { t: 9100, k: "seek", to: 60 }, state(9110, "buffering"), state(9110 + wait, "paused"), { t: 9600 + wait, k: "report" }].sort((a, b) => a.t - b.t));
+  assert.equal(jump(12000).trouble, true);
+  assert.equal(jump(2000).trouble, false);
 });
 
 test("a freeze with plenty saved isn't slow internet: we don't know", () => {

@@ -22,8 +22,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../..");
 const films = `${root}/.films`;
 const rounds = Number(process.argv[2] ?? 1);
-const final = process.argv[3] === "final";
-const only = final ? undefined : process.argv[3]?.split(",");
+const final = process.argv.includes("final");
+const only = process.argv
+  .slice(3)
+  .find((word) => word !== "final")
+  ?.split(",");
 const FILMS = final ? ALL.final : ALL.practice;
 const AT_ONCE = 4; // more would make a laptop slow, and then the films stutter for the wrong reason
 
@@ -210,16 +213,17 @@ async function test(browser, port, { id: fault, right, as = ["hls", "dash"], fir
           last = video.currentTime;
           if (performance.now() - moved > (truth.started ? 2000 : 8000) || video.error || (video.ended && video.currentTime < 170)) truth.frozen = true;
         }, 100);
-        if (how !== "plain") player.addEventListener("error", (event) => event.detail.severity === 2 && (truth.error = true));
+        if (how !== "plain") player.addEventListener("error", (event) => (truth.error = event.detail.code));
         const address = { hls: "master.m3u8", live: "live/master.m3u8", dash: "main.mpd", locked: "locked.mpd", plain: "film.mp4" }[how];
         if (how === "plain") video.src = `${base}/${address}`;
-        else player.load(`${base}/${address}`).catch(() => (truth.error = true));
+        else player.load(`${base}/${address}`).catch((error) => (truth.error = error.code));
         video.play().catch(() => {});
       },
       { base: `/${id}/${film}`, how, ahead: pick([6, 10, 20]) },
     );
     if (!first) {
-      await page.waitForFunction(() => truth.started, null, { timeout: 15_000 });
+      const started = await page.waitForFunction(() => truth.started, null, { timeout: 15_000 }).catch(() => null);
+      if (!started) return { ...result, void: `it never started ${JSON.stringify(await look(page))}` };
       await sleep(between(2500, 8000));
       if (await page.evaluate(() => truth.frozen)) return { ...result, void: "it froze before anything was broken" };
       run.since = Date.now();
@@ -229,8 +233,7 @@ async function test(browser, port, { id: fault, right, as = ["hls", "dash"], fir
     if (right) {
       const froze = await page.waitForFunction(() => truth.frozen, null, { timeout: 60_000 }).catch(() => null);
       if (!froze) {
-        const now = await page.evaluate(() => ({ ...truth, at: document.querySelector("video").currentTime, paused: document.querySelector("video").paused }));
-        return { ...result, void: `it never froze ${JSON.stringify(now)}` };
+        return { ...result, void: `it never froze ${JSON.stringify(await look(page))}` };
       }
       await sleep(between(500, 7000)); // some viewers report at once, and some wait
     } else {
@@ -269,6 +272,13 @@ async function test(browser, port, { id: fault, right, as = ["hls", "dash"], fir
     runs.delete(id);
   }
 }
+
+/** What the page itself saw, for a run that can't be counted. */
+const look = (page) =>
+  page.evaluate(() => {
+    const { currentTime, paused, readyState, error, buffered } = document.querySelector("video");
+    return { ...truth, currentTime, paused, readyState, error: truth.error || error?.message, from: buffered.length ? buffered.start(0) : null };
+  });
 
 // ---- All of them ----
 
@@ -310,7 +320,7 @@ const rows = CASES.map((c, i) => {
 }).filter((row) => row.runs + row.void);
 console.table(rows);
 console.log(`${Math.round((Date.now() - began) / 1000)} s`);
-if (final) {
+if (final && !only) {
   const chrome = browser.version();
   await writeFile(
     `${here}/results.json`,

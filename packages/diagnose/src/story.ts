@@ -89,6 +89,8 @@ const GONE_MS = 8000;
 const LONG_WAIT_MS = 8000;
 const LOOK_BACK_MS = 60_000;
 const MOST_MOMENTS = 300;
+/** Sound and picture rarely have exactly the same length. */
+const EARLY_S = 5;
 
 const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
 
@@ -320,7 +322,7 @@ export function tellStory(notes: readonly Note[]): Story {
     const before = spans[i - 1];
     if (!before) return; // it was already so when the notes began, so it isn't news
     if (span.is === "frozen") add(span.from, "The picture froze", "bad");
-    else if (span.is === "ended") add(span.from, "The video reached the end");
+    else if (span.is === "ended") add(span.from, "The video ended");
     else if (span.is === "playing") {
       if (before.is === "frozen" || before.is === "error") add(span.from, `The picture moved again after ${duration(before.to - before.from)}`, "good");
       else if (before.is === "loading") add(span.from, "The video started playing");
@@ -337,7 +339,7 @@ export function tellStory(notes: readonly Note[]): Story {
         : `${first}${more} ${others.length ? what.replace("wasn’t", "weren’t").replace("was ", "were ") : what}`;
   }
 
-  const answer = summary(spans, runs, readings, moments, films, end);
+  const answer = summary(spans, runs, readings, moments, films, end, endedEarly(notes, spans, readings));
   const failures = runs
     .filter((x) => x.what !== "gave up")
     .map(
@@ -417,14 +419,31 @@ function believe(said: Said[], readings: Reading[]): Span[] {
   return spans.length ? spans : [{ from: said[0]!.from, to: said[0]!.to, is: said[0]!.is }];
 }
 
+interface Early {
+  t: number;
+  /** Where the film stopped, and how long it is, in seconds. */
+  at: number;
+  of: number;
+}
+
+/** A player that finds nothing more to play can say that the film is over, although most of it is missing. */
+function endedEarly(notes: readonly Note[], spans: Span[], readings: Reading[]): Early | null {
+  const final = spans.at(-1)!;
+  if (final.is !== "ended") return null;
+  const of = num(notes.findLast((n) => n.k === "loaded" && n.t <= final.from)?.dur);
+  const at = readings.findLast((r) => r.t <= final.to)?.pos;
+  return of !== null && at !== undefined && at > 0 && of - at > Math.max(EARLY_S, of * 0.02) ? { t: final.from, at, of } : null;
+}
+
 /** A damaged or hostile file can hold thousands. Keep the start and the end. */
 const trim = (moments: Moment[]) =>
   moments.length <= MOST_MOMENTS ? moments : [...moments.slice(0, MOST_MOMENTS / 2), ...moments.slice(-MOST_MOMENTS / 2)];
 
-function summary(spans: Span[], runs: Run[], readings: Reading[], moments: Moment[], films: number[], end: number): Pick<Story, "headline" | "effect" | "detail" | "focus" | "trouble" | "opened"> {
+function summary(spans: Span[], runs: Run[], readings: Reading[], moments: Moment[], films: number[], end: number, early: Early | null): Pick<Story, "headline" | "effect" | "detail" | "focus" | "trouble" | "opened"> {
   const length = (s: Span) => s.to - s.from;
   const final = spans.at(-1)!;
-  const freezes = spans.filter((s) => s.is === "frozen" && length(s) >= REAL_FREEZE_MS);
+  // Waiting a little after a jump is normal. Waiting for long isn't.
+  const freezes = spans.filter((s) => (s.is === "frozen" && length(s) >= REAL_FREEZE_MS) || (s.is === "jumping" && length(s) >= LONG_WAIT_MS));
   /** The film that was open at a moment. A page can open several, one after the other. */
   const openedBy = (t: number) => films.findLast((film) => film <= t + 1000) ?? films[0]!;
   const playedBefore = (t: number) => spans.some((s) => s.is === "playing" && s.from <= t && s.to > openedBy(t) + 100);
@@ -450,6 +469,9 @@ function summary(spans: Span[], runs: Run[], readings: Reading[], moments: Momen
   if (final.is === "frozen" && (freezes.length < 2 || length(final) >= GONE_MS)) {
     const again = freezes.length > 1 ? ` It had also frozen ${freezes.length === 2 ? "once" : `${freezes.length - 1} times`} before.` : "";
     return say("The video froze and didn’t come back", "The video froze", `${sign(final.from)} The picture had been still for ${duration(length(final))} when the notes end.${again}`, final.from);
+  }
+  if (early) {
+    return say("The video ended too early", "The video ended too early", `It stopped at ${duration(early.at * 1000)}, but it is ${duration(early.of * 1000)} long. ${sign(early.t)}`, early.t);
   }
   if (final.is === "error") {
     return everPlayed

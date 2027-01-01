@@ -94,7 +94,12 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
       rec.state("loading");
       rec.note("source", { url: cleanUrl(player.getAssetUri?.() ?? "") });
     },
-    loaded: () => rec.note("loaded", { live: player.isLive(), ks: player.drmInfo?.()?.keySystem || null }),
+    loaded: () => {
+      const live = player.isLive();
+      const length = player.getMediaElement()?.duration;
+      // The length shows later whether the film ended too early.
+      rec.note("loaded", { live, ks: player.drmInfo?.()?.keySystem || null, ...(!live && length! < 1e6 && { dur: Math.round(length!) }) });
+    },
     buffering: (e: { buffering: boolean }) => {
       if (e.buffering) return rec.state("buffering");
       const el = player.getMediaElement();

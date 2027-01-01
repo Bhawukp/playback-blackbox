@@ -470,13 +470,17 @@ export async function journey({ root, canvas, tags, onChange, onReady, still, si
   let p = target(),
     raf = 0,
     visible = true,
+    drawn = 0,
     busy = performance.now();
   /* Draw only while something moves: 20 seconds after the last scroll, the scene rests. */
   function loop(time) {
     raf = 0;
     const to = target(),
       gap = to - p;
-    p = still || Math.abs(gap) < 0.0005 ? to : p + gap * 0.11;
+    // By time, not by frame. Otherwise a phone that draws slowly would also move slowly.
+    const frames = clamp((time - drawn) / 16.7, 1, 15);
+    drawn = time;
+    p = still || Math.abs(gap) < 0.0005 ? to : p + gap * (1 - 0.89 ** frames);
     if (Math.abs(gap) > 0.0005) busy = time;
     place(p, time);
     renderer.render(scene, cam);

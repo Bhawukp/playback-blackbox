@@ -99,7 +99,7 @@ Every following line is an event `{ "t": <ms since startedAt, monotonic>, "k": "
 | `abr` | The quality changes | `from`, `res`, `br` |
 | `net` | A request finished or failed | `type` (playlist, video, audio, segment, licence, key, certificate, file), `url` (cleaned), `status`, `bytes`, `ms`, `err`, `cached`, `hash` (playlists) |
 | `gaveup` | The player stopped retrying | `type`, `url` |
-| `source`, `loaded` | A film was opened, and was ready | `url`; `live`, `ks` (key system) |
+| `source`, `loaded` | A film was opened, and was ready | `url`; `live`, `ks` (key system), `dur` (length in seconds, not for live) |
 | `drm` | Licence accepted, key status | `licence`, `keys` |
 | `error` | Player or browser error | `code`, `from`, `category`, `severity`, `msg` (cleaned) |
 | `seek` | A jump | `to` |

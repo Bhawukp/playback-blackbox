@@ -302,12 +302,9 @@ load numbers of the real server. We also learn then whether the free plan includ
 **Built on 1 Jan 2027.** The owner deploys on Vercel at the very end, so the check of the deployed site and the test with a real phone move there.
 
 **Accuracy test:** `npm run accuracy`, in `packages/diagnose/accuracy`. A real server breaks real films in Chrome, and each report is compared with what was
-really broken. The practice films found three weaknesses, which are fixed: a lost connection and slow internet in a plain `<video>`, and damaged pieces that
-the server sends as a success. The published numbers come from two other films. Both that test and Lighthouse run on GitHub's machines (Actions, Measure),
-because a laptop on battery slows down and goes to sleep.
-
-**Known miss:** if every remaining piece is damaged, the player can jump to "the end" far too early, and we call that a normal end. The notes don't hold the
-length of the film.
+really broken. The practice films found these weaknesses, which are fixed: a lost connection and slow internet in a plain `<video>`, damaged pieces that the
+server sends as a success, a film that ends far too early, and a long wait after a jump. The published numbers come from two other films. Both that test and
+Lighthouse run on GitHub's machines (Actions, Measure), because a laptop on battery slows down and goes to sleep.
 
 ### Phase 6: Launch
 **Build**

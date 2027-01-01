@@ -173,17 +173,18 @@ const wordsFor = (f: Failure) =>
 export const server: Rule = (facts) => {
   const { failures, live, arrived } = facts;
   const candidates = failures.filter((f) => matters(f) && !isLicence(f));
-  const { useless } = facts;
-  if (useless.length && !candidates.length && facts.ranOut) {
+  const { useless, rejected } = facts;
+  if (!failures.some(matters) && (rejected || (useless.length && facts.ranOut))) {
     return {
       found: {
         id: "server",
         because: "the pieces that arrived couldn’t be played",
-        why: "The server sent pieces and said that all was well, but nothing in them could be shown. So the player kept downloading while the saved seconds ran out.",
-        fix: "Download one of these pieces and look inside. It may be an error page that your server or CDN sent as a success (200), or a file that was cut short or packaged wrongly.",
+        why: "The server sent the video and said that all was well, but the browser couldn’t show what was in it. So the saved seconds ran out.",
+        fix: "Download one of these pieces and look inside. It may be an error page that your server or CDN sent as a success (200), or a file that was cut short or packaged wrongly. If it happens on one kind of device only, that device probably can’t play this format.",
         checks: [
-          { ok: true, text: `${useless.length} pieces arrived completely, and the saved video didn’t grow`, t: useless[0]!.t },
-          { ok: true, text: "No download failed, so the connection was fine" },
+          ...(rejected ? [{ ok: true, text: `The browser said that it couldn’t use what it got (error ${rejected.code as number})`, t: rejected.t }] : []),
+          ...(useless.length ? [{ ok: true, text: `${useless.length} pieces arrived completely, and the saved video didn’t grow`, t: useless[0]!.t }] : []),
+          ...(facts.seesDownloads ? [{ ok: true, text: "No download failed, so the connection was fine" }] : []),
           emptyCheck(facts),
         ],
         urls: [...new Set(useless.map((n) => String(n.url)))].slice(0, 3),

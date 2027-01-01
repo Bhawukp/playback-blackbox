@@ -25,6 +25,8 @@ export interface Facts {
   speed: number | null;
   /** The piece that was still on its way at the end, after the server had started to send it. */
   waiting: Note | null;
+  /** The browser said that it couldn't read or show what it got. */
+  rejected: Note | null;
   /** Pieces that arrived completely, and still added nothing that could be played. */
   useless: Note[];
   /** Requests by a plain <video> that brought nothing, while no new video arrived either. The browser keeps trying. */
@@ -39,6 +41,8 @@ export interface Facts {
   ranOut: boolean;
 }
 
+/** Shaka's errors for a piece that the browser refused (3014, 3015), a video that it couldn't show (3016), and a piece that can't be converted (3018). */
+const REJECTED = [3014, 3015, 3016, 3018];
 const LOOK_BACK_MS = 60_000;
 const AROUND_MS = 12_000;
 const NEARLY_EMPTY_S = 2.5;
@@ -47,6 +51,8 @@ const NEARLY_EMPTY_PLAIN_S = 4.5;
 const REFILLED_S = 1;
 const SETTLE_MS = 1500;
 const GREW_S = 0.3;
+/** On a very slow connection, it takes this long to see whether anything still arrives. */
+const STOPPED_MS = 4000;
 
 export const isNumber = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const number = (x: unknown) => (isNumber(x) ? x : null);
@@ -76,6 +82,7 @@ export function gather(all: readonly Note[], story: Story): Facts {
     needs: number(notes.findLast((n) => n.k === "abr" && isNumber(n.br) && n.br > 0)?.br),
     speed: speedOf(notes, arrived, from),
     waiting: waitingOf(notes, from),
+    rejected: notes.find((n) => n.k === "error" && n.t > from - LOOK_BACK_MS && (n.from === "shaka" ? REJECTED : [3]).includes(n.code as number)) ?? null,
     useless: uselessOf(notes, arrived, readings, from),
     inVain: seesDownloads ? [] : inVainOf(notes, readings, from),
     supply: supplyOf(notes, readings, from),
@@ -117,11 +124,12 @@ function supplyOf(notes: Note[], readings: Reading[], from: number): Facts["supp
   const jump = notes.findLast((n) => n.k === "seek" && n.t <= from)?.t ?? 0;
   const near = readings.filter((r) => r.t > Math.max(from - AROUND_MS, jump + 500) && r.t < from + AROUND_MS);
   const b = near.at(-1);
+  if (!b) return null;
   // Count from when the saved video began to shrink. Seconds that arrived quickly before that would hide the problem.
-  const most = near.filter((r) => r.t <= from).reduce<Reading | undefined>((top, r) => (top && top.buf > r.buf ? top : r), undefined);
-  const a = most && b && b.t - most.t >= 3000 ? most : near[0];
-  if (!a || !b || b.t - a.t < 3000) return null;
-  return { arrived: Math.max(0, b.pos + b.buf - a.pos - a.buf), seconds: (b.t - a.t) / 1000, stopped: !grewAfter(readings, from) };
+  const starts = near.filter((r) => r.t <= from && b.t - r.t >= 3000);
+  if (!starts.length) return null;
+  const a = starts.reduce((top, r) => (top.buf > r.buf ? top : r));
+  return { arrived: Math.max(0, b.pos + b.buf - a.pos - a.buf), seconds: (b.t - a.t) / 1000, stopped: b.t - from > STOPPED_MS && !grewAfter(readings, from) };
 }
 
 /** Did any new video arrive after this moment? */

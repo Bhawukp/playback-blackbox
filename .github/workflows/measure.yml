@@ -1,7 +1,12 @@
 # Slow measurements with published results. Started by hand: Actions, Measure, Run workflow.
 name: Measure
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      accuracy:
+        description: Rounds, films and cases of the accuracy test
+        default: 10 final
 
 permissions:
   contents: read
@@ -18,7 +23,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: npm run accuracy -- 10 final
+      - run: npm run accuracy -- $WHAT
+        env:
+          WHAT: ${{ inputs.accuracy }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
