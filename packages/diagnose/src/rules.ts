@@ -7,6 +7,7 @@
  * Sentences here never contain text from the report itself, because a report can come from anyone.
  */
 import type { Note } from "./index.ts";
+import { errorName, playerCode } from "./errors.ts";
 import { isNumber, type Facts } from "./facts.ts";
 import { duration, nameOf, type Failure } from "./story.ts";
 
@@ -99,7 +100,7 @@ export const connection: Rule = (facts) => {
           ? "The video had been arriving, and then nothing came any more. Usually the viewer’s internet went away. This player doesn’t show whether your server stopped answering instead: if many viewers report it at the same time, look there."
           : "The video was fine. The viewer’s device suddenly couldn’t reach anything, so no new pieces arrived.",
         fix: seesDownloads
-          ? "You can’t fix the connection, but you can handle it. Tell the viewer that they are offline, and call player.retryStreaming() when the browser’s “online” event fires, so that the video carries on by itself."
+          ? "You can’t fix the connection, but you can handle it. Tell the viewer that they are offline, and call player.retryStreaming() (Shaka) or hls.startLoad() (hls.js) when the browser’s “online” event fires, so that the video carries on by itself."
           : "You can’t fix the connection, but you can handle it. Tell the viewer that they are offline. When the browser’s “online” event fires, load the video again and jump back to the same place.",
         checks,
         urls: [],
@@ -118,18 +119,19 @@ export const connection: Rule = (facts) => {
 export const licence: Rule = (facts) => {
   const { notes, failures, protection, from, saved } = facts;
   const failed = failures.find(isLicence);
-  const error = notes.find((n) => n.k === "error" && n.from === "shaka" && isNumber(n.code) && n.code >= 6000 && n.code < 7000 && n.t >= from - 10_000);
+  const error = notes.find((n) => playerCode(n)! >= 6000 && playerCode(n)! < 7000 && n.t >= from - 10_000);
+  const code = error ? playerCode(error) : null;
   const keys = notes.findLast((n) => n.k === "drm" && Array.isArray(n.keys));
   const has = (status: string) => (keys?.keys as unknown[] | undefined)?.includes(status) ?? false;
-  const expired = has("expired") || error?.code === 6014;
-  const blocked = has("output-restricted");
+  const expired = has("expired") || code === 6014;
+  const blocked = has("output-restricted") || code === 6013;
   const accepted = notes.some((n) => n.k === "drm" && (n.licence === "accepted" || has("usable")));
 
   if (failed || error || expired || blocked) {
     const checks: Check[] = [];
     if (failed) checks.push({ ok: true, text: `${failed.name} ${wordsFor(failed)}, ${times(failed.times)}`, t: failed.from });
-    if (error) checks.push({ ok: true, text: `The player’s own error, ${error.code as number}, is about copy protection`, t: error.t });
-    if (keys && (expired || blocked)) checks.push({ ok: true, text: expired ? "The browser said that the licence had expired" : "The browser said that this screen isn’t allowed to show the video", t: keys.t });
+    if (error) checks.push({ ok: true, text: `The player’s own error, ${errorName(error)}, is about copy protection`, t: error.t });
+    if (keys && (has("expired") || has("output-restricted"))) checks.push({ ok: true, text: expired ? "The browser said that the licence had expired" : "The browser said that this screen isn’t allowed to show the video", t: keys.t });
     const waiting = saved !== null && saved > 1;
     checks.push({
       ok: waiting,
@@ -140,16 +142,16 @@ export const licence: Rule = (facts) => {
       ? ["this screen isn’t allowed to show it", "The licence says that the video may only go to a protected screen, and this one isn’t.", "Offer a lower quality with softer rules, and check the output protection (HDCP) in your licence settings. A cable, adapter or screen recorder can also cause this."]
       : expired
         ? ["its copy protection licence ran out", "The licence that unlocks the video was only valid for a limited time, and that time was over.", "Make licences last longer than the longest film, or renew them while playing. A wrong clock on the device does the same, which is common on TVs."]
-        : error?.code === 6001
+        : code === 6001
           ? ["this browser can’t open its copy protection", "The video uses a kind of copy protection that this browser doesn’t have.", "Offer Widevine (Chrome, Android), PlayReady (Edge, many TVs) and FairPlay (Safari). Also check that the page uses HTTPS."]
-          : error?.code === 6008
+          : code === 6008
             ? ["its copy protection licence was not accepted", "The licence server answered, but the browser couldn’t use what it sent.", "Check that the server sends the plain licence. If it is wrapped in JSON or base64, unwrap it with a response filter."]
             : [
                 refused ? "its copy protection licence was refused" : "its copy protection licence didn’t arrive",
                 "The video is locked, and only a licence can unlock it. The player asked for one and didn’t get it, so it had nothing it could show.",
                 refused
                   ? "The licence server said no. Check the login or token that your app sends with the licence request: it is often missing or expired. Then check that this viewer may watch this film."
-                  : "Check that the licence server is running, that its address in drm.servers is right, and that it allows your website (CORS).",
+                  : "Check that the licence server is running, that its address in the player’s settings is right, and that it allows your website (CORS).",
               ];
     return { found: { id: "licence", because: because!, why: why!, fix: fix!, checks, urls: failed?.urls ?? [] } };
   }
@@ -182,7 +184,7 @@ export const server: Rule = (facts) => {
         why: "The server sent the video and said that all was well, but the browser couldn’t show what was in it. So the saved seconds ran out.",
         fix: "Download one of these pieces and look inside. It may be an error page that your server or CDN sent as a success (200), or a file that was cut short or packaged wrongly. If it happens on one kind of device only, that device probably can’t play this format.",
         checks: [
-          ...(rejected ? [{ ok: true, text: `The browser said that it couldn’t use what it got (error ${rejected.code as number})`, t: rejected.t }] : []),
+          ...(rejected ? [{ ok: true, text: `The browser said that it couldn’t use what it got (error ${errorName(rejected)})`, t: rejected.t }] : []),
           ...(useless.length ? [{ ok: true, text: `${useless.length} pieces arrived completely, and the saved video didn’t grow`, t: useless[0]!.t }] : []),
           ...(facts.seesDownloads ? [{ ok: true, text: "No download failed, so the connection was fine" }] : []),
           emptyCheck(facts),
@@ -321,7 +323,7 @@ export const slow: Rule = (facts) => {
           : serverSlow
           ? `Check how fast your server or CDN answers for this file. The first viewer of a film often waits longest, because the CDN doesn’t have it yet.`
           : facts.seesDownloads
-            ? "Offer a lower quality for slow connections, and let the player start with it. If you already do, save more seconds ahead (streaming.bufferingGoal)."
+            ? "Offer a lower quality for slow connections, and let the player start with it. If you already do, save more seconds ahead (streaming.bufferingGoal in Shaka, maxBufferLength in hls.js)."
             : "This is one file in one quality, so the player can’t choose a smaller one. Make the file smaller, or offer several qualities with HLS or DASH.",
         checks,
         urls: late?.urls ?? [],

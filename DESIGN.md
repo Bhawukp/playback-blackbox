@@ -199,7 +199,8 @@ Each adapter maps a player's own API to the schema. **[verify]** every event and
 - **Shaka 5.x (reference):** `downloadcompleted` and `downloadfailed` for `net` (filters never see failures; ignore
   7001, and treat 1010 as "gave up", not as another failure), response filters only for manifest bodies; events `buffering`, `adaptation`, `variantchanged`, `trackschanged`, `error`, `loaded`,
   `manifestparsed`, `stalldetected`, `gapjumped`, `keystatuschanged`, `drmsessionupdate`; `getStats()` for `sample`.
-- **hls.js:** `MANIFEST_LOADED`, `LEVEL_LOADED`, `LEVEL_SWITCHED`, `FRAG_LOADED`, `ERROR`, `BUFFER_APPENDED`, `KEY_LOADED`.
+- **hls.js 1.7:** `MANIFEST_LOADING`, `MANIFEST_LOADED`, `LEVEL_LOADED`, `AUDIO_TRACK_LOADED`, `LEVEL_SWITCHED`, `FRAG_LOADING`, `FRAG_LOADED`, `KEY_LOADED`, `ERROR`. Failures
+  get Shaka's numbers (1001, 1002, 1003, 3014), so one set of rules reads both. Errors keep their own names, and `playerCode` in `errors.ts` translates them.
 - **`<video>`:** media events (`waiting`, `stalled`, `playing`, `error`, `ratechange`, `seeking`), `getVideoPlaybackQuality()`,
   `PerformanceObserver` for `resource` entries. Cross-origin entries without `Timing-Allow-Origin` give only partial
   timings; the viewer must show "timing hidden by server" rather than zero.

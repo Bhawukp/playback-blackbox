@@ -1,6 +1,6 @@
 /* Listens to a Shaka Player that the app created. Nothing is imported from Shaka: we only describe the parts we read. */
 import { cleanText, cleanUrl } from "./redact.ts";
-import { round, type Adapter, type Recorder } from "./recorder.ts";
+import { noteWaiting, round, TIMED_OUT, type Adapter, type Recorder } from "./recorder.ts";
 import { followVideo } from "./video.ts";
 
 interface Track {
@@ -33,13 +33,11 @@ interface Download {
 /** shaka.net.NetworkingEngine.RequestType. Other types (ads, app calls) are none of our business. */
 const TYPES: Record<number, string> = { 0: "playlist", 1: "segment", 2: "licence", 5: "certificate", 6: "key" };
 const STATS_EVERY = 10; // ticks, so every five seconds
-const TIMED_OUT = 1003;
 const CANCELLED = 7001;
 const NO_TRIES_LEFT = 1010;
 const CRITICAL = 2;
 const MEDIA = 3;
 const SEGMENT = 1;
-const LONG_WAIT_MS = 2000;
 
 export const isShaka = (player: object): player is ShakaPlayer =>
   typeof (player as ShakaPlayer).getMediaElement === "function" && typeof (player as ShakaPlayer).getStats === "function";
@@ -63,20 +61,14 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
   const stats = () => {
     if (player.getMediaElement()?.paused !== false) return;
     const { estimatedBandwidth, liveLatency } = player.getStats();
-    rec.note("stats", { bw: Math.round(estimatedBandwidth || 0) || null, ...(liveLatency ? { live: round(liveLatency) } : {}) });
+    rec.note("stats", { bw: Math.round(estimatedBandwidth || 0) || null, live: liveLatency ? round(liveLatency) : undefined });
   };
 
-  const about = (e: Download) => ({ type: e.context?.stream?.type ?? TYPES[e.requestType], url: cleanUrl(e.request.uris[0] ?? "") });
+  const about = (e: Download, more?: object) => Object.assign({ type: e.context?.stream?.type ?? TYPES[e.requestType], url: cleanUrl(e.request.uris[0] ?? "") }, more);
   // Pieces that the server has started to send. A viewer may report a freeze while the slow one is still on its way.
-  const coming = new Map<string, { since: number; noted: number }>();
+  const coming = new Map<string, { since: number; noted?: number }>();
   const waiting = () => {
-    if (!player.isBuffering()) return;
-    const now = performance.now();
-    for (const [uri, piece] of coming) {
-      if (now - piece.since < LONG_WAIT_MS || now - piece.noted < LONG_WAIT_MS) continue;
-      piece.noted = now;
-      rec.note("waiting", { type: TYPES[SEGMENT], url: cleanUrl(uri), ms: Math.round(now - piece.since) });
-    }
+    if (player.isBuffering()) for (const [uri, piece] of coming) noteWaiting(rec, piece, "segment", cleanUrl(uri), piece.since);
   };
 
   let quality = "";
@@ -98,7 +90,7 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
       const live = player.isLive();
       const length = player.getMediaElement()?.duration;
       // The length shows later whether the film ended too early.
-      rec.note("loaded", { live, ks: player.drmInfo?.()?.keySystem || null, ...(!live && length! < 1e6 && { dur: Math.round(length!) }) });
+      rec.note("loaded", { live, ks: player.drmInfo?.()?.keySystem || null, dur: !live && length! < 1e6 ? Math.round(length!) : undefined });
     },
     buffering: (e: { buffering: boolean }) => {
       if (e.buffering) return rec.state("buffering");
@@ -106,20 +98,19 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
       rec.state(!el || el.paused ? "paused" : "playing");
     },
     downloadheadersreceived: (e: Download) => {
-      if (e.requestType === SEGMENT && e.request.uris[0]) coming.set(e.request.uris[0], { since: performance.now(), noted: 0 });
+      if (e.requestType === SEGMENT && e.request.uris[0]) coming.set(e.request.uris[0], { since: performance.now() });
     },
     downloadcompleted: (e: Download) => {
       coming.delete(e.request.uris[0] ?? "");
       if (!TYPES[e.requestType]) return;
       const { data, status, timeMs, fromCache } = e.response ?? {};
-      rec.note("net", {
-        ...about(e),
+      rec.note("net", about(e, {
         status: status ?? 200,
         bytes: data?.byteLength ?? 0,
         ms: Math.round(timeMs ?? 0),
-        ...(fromCache ? { cached: true } : {}),
-        ...(e.requestType === 0 && data ? { hash: fingerprint(data) } : {}),
-      });
+        cached: fromCache || undefined,
+        hash: e.requestType === 0 && data ? fingerprint(data) : undefined,
+      }));
     },
     downloadfailed: (e: Download) => {
       coming.delete(e.request.uris[0] ?? "");
@@ -129,7 +120,7 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
       if (!TYPES[e.requestType] || !code || code === CANCELLED) return;
       // Shaka reports the end of its retries like one more failure. It is a decision, not a request.
       if (code === NO_TRIES_LEFT) return rec.note("gaveup", about(e));
-      rec.note("net", { ...about(e), status: e.httpResponseCode || 0, err: code });
+      rec.note("net", about(e, { status: e.httpResponseCode || 0, err: code }));
     },
     adaptation: changed,
     variantchanged: changed,
@@ -146,7 +137,7 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
         category: error.category,
         severity: error.severity,
         // Details are safe to keep for media errors only. For network errors they hold the server's whole answer.
-        ...(error.category === MEDIA ? { msg: cleanText((error.data ?? []).filter((x) => typeof x !== "object").join(" ")) } : {}),
+        msg: error.category === MEDIA ? cleanText((error.data ?? []).filter((x) => typeof x !== "object").join(" ")) : undefined,
       });
       if (error.severity !== CRITICAL) return;
       rec.state("error");

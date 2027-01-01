@@ -3,6 +3,7 @@
  * It states facts only. Finding the cause is the job of the rules.
  * The notes may come from anyone, so every field is checked before use, and no text from the file ends up in our sentences.
  */
+import { errorName } from "./errors.ts";
 import type { Note } from "./index.ts";
 
 /** What was on the viewer's screen. `none` means that nothing was recorded, for example while the page was closed. */
@@ -309,9 +310,8 @@ export function tellStory(notes: readonly Note[]): Story {
   said.push({ from: since, to: end, is, failedAt });
 
   function onError(note: Note): Moment {
-    const code = Math.floor(num(note.code) ?? 0);
-    const who = note.from === "shaka" ? "The player gave" : "The browser gave";
-    const text = `${who} error ${code}`;
+    const who = note.from === "shaka" || note.from === "hls.js" ? "The player gave" : "The browser gave";
+    const text = `${who} error ${errorName(note)}`;
     const same = moments.findLast((m) => m.text === text && note.t - m.t < LOOK_BACK_MS);
     if (same) same.times++;
     return same ?? add(note.t, text, "bad");

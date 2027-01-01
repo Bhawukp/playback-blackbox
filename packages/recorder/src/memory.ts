@@ -76,7 +76,7 @@ export class Memory {
   /** Every note we still have, oldest first. */
   read(): string[] {
     const first = this.lines[0];
-    const start = first && Object.keys(this.before).length ? [JSON.stringify({ t: first.t, k: "start", ...this.before })] : [];
+    const start = first && Object.keys(this.before).length ? [JSON.stringify(Object.assign({ t: first.t, k: "start" }, this.before))] : [];
     return [...this.errors.map((e) => e.text), ...start, ...this.lines.map((l) => l.text)];
   }
 }

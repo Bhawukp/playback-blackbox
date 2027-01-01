@@ -24,7 +24,7 @@ import Hls from "hls.js";
 const hls = new Hls();
 hls.attachMedia(video);
 
-// Add this
+// Add this, before hls.loadSource()
 ${TOP}
 
 ${BOX}

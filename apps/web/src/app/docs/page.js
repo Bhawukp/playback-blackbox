@@ -55,7 +55,7 @@ const detach = box.attach(player);  // a Shaka player, an Hls object or a <video
 box.report({ note: "It froze" });   // from your "Report a problem" button
 detach();                           // when the player goes away`}</Code>
             <p>
-              With Shaka Player, attach <b>before</b> <code>player.load()</code>, so that the first downloads are written down too. Without{" "}
+              With Shaka Player and hls.js, attach <b>before</b> <code>player.load()</code> or <code>hls.loadSource()</code>, so that the first downloads are written down too. Without{" "}
               <code>server</code>, a report is saved as a file on the viewer’s device.
             </p>
             <p>

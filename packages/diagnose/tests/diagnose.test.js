@@ -201,3 +201,15 @@ test("nothing from a strange file reaches our sentences", () => {
   const { cause, ...rest } = result;
   assert.doesNotMatch(JSON.stringify([{ ...cause, urls: [] }, rest]), /<img/);
 });
+
+test("an error of hls.js is read like Shaka's, and a made-up name never reaches a sentence", () => {
+  const error = (code) => ({ t: 11900, k: "error", code, from: "hls.js", severity: 2 });
+  const freeze = play(12000, 16000, drains(12000));
+  const locked = ask(opened({ ks: "com.widevine.alpha" }), pieces(300, 9000), error("keySystemSessionUpdateFailed"), freeze);
+  assert.equal(idOf(locked), "licence");
+  assert.deepEqual(locked.errors.map((e) => e.code), ["keySystemSessionUpdateFailed"]);
+  const refused = ask(opened(), pieces(300, 9000), error("bufferAppendError"), freeze);
+  assert.equal(idOf(refused), "server");
+  const notes = [opened(), error("<b>toString</b>"), error("constructor"), freeze].flat().sort((a, b) => a.t - b.t);
+  assert.ok(!/<b>|constructor/.test(JSON.stringify([tellStory(notes).moments, diagnose(notes)])));
+});

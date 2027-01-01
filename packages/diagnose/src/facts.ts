@@ -1,4 +1,5 @@
 /* Everything a rule may look at. It is prepared once, so that the rules can be short and read like sentences. */
+import { playerCode } from "./errors.ts";
 import type { Note } from "./index.ts";
 import { failureOf, type Failure, type Reading, type Story } from "./story.ts";
 
@@ -82,7 +83,7 @@ export function gather(all: readonly Note[], story: Story): Facts {
     needs: number(notes.findLast((n) => n.k === "abr" && isNumber(n.br) && n.br > 0)?.br),
     speed: speedOf(notes, arrived, from),
     waiting: waitingOf(notes, from),
-    rejected: notes.find((n) => n.k === "error" && n.t > from - LOOK_BACK_MS && n.from === "shaka" && REJECTED.includes(n.code as number)) ?? null,
+    rejected: notes.find((n) => n.t > from - LOOK_BACK_MS && REJECTED.includes(playerCode(n)!)) ?? null,
     useless: uselessOf(notes, arrived, readings, from),
     inVain: seesDownloads ? [] : inVainOf(notes, readings, from),
     supply: supplyOf(notes, readings, from),

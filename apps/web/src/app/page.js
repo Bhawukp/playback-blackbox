@@ -11,7 +11,7 @@ const GUIDE = `${REPO}/tree/main/apps/server`;
 
 const QUESTIONS = [
   ["Does the viewer have to make the problem happen again?", "No. The last five minutes are already on their device, so they can report it right after it happens, even after reloading the page."],
-  ["Will it slow down my video?", "The package is under 7 KB. Twice a second it reads a few numbers from the player, which takes about 0.2 milliseconds on a laptop, and under 1 millisecond on one that we slowed down four times."],
+  ["Will it slow down my video?", "The package is under 8 KB. Twice a second it reads a few numbers from the player, which takes about 0.2 milliseconds on a laptop, and under 1 millisecond on one that we slowed down four times."],
   ["Do I need my own server?", "Yes, a small one on a free Cloudflare account. The code and the guide are included. Your reports go to your database, and we never see them. Without a server, a report is saved as a file."],
   ["Do you store my videos?", "No. Videos are never copied or uploaded. A report is a small text file about what the player did."],
   ["How does it find the cause?", "With fixed rules, not guesswork and not AI. Every answer lists the checks behind it and what it ruled out. When nothing fits, it says that it doesn’t know."],
@@ -171,7 +171,7 @@ export default function Home() {
                 </li>
                 <li>
                   <b>hls.js</b>
-                  <span>Basics now, full detail planned</span>
+                  <span>Full detail</span>
                 </li>
                 <li>
                   <b>Plain &lt;video&gt;</b>

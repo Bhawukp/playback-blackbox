@@ -5,7 +5,8 @@
 import type { Note } from "./index.ts";
 
 export interface ErrorHelp {
-  code: number;
+  /** hls.js uses names instead of numbers. */
+  code: number | string;
   /** The name that the player's own documentation uses. */
   name: string;
   means: string;
@@ -47,10 +48,50 @@ const BROWSER: Record<number, Row> = {
   4: ["MEDIA_ERR_SRC_NOT_SUPPORTED", "The browser can’t open this address or this format.", "Open the address yourself. It may be missing, blocked, or in a format that this browser can’t play."],
 };
 
+/** hls.js has names (Hls.ErrorDetails) instead of numbers. `same` is Shaka's number for the same problem, so that one rule can read both. */
+const HLS: Record<string, { same?: number; means: string; tryThis: string }> = {
+  manifestLoadError: { same: 1001, means: "The playlist couldn’t be loaded.", tryThis: "Open its address yourself. If it opens there, its server may not allow your website (CORS)." },
+  manifestLoadTimeOut: { same: 1003, means: "The playlist took too long to arrive.", tryThis: "Check how fast the server answers." },
+  manifestParsingError: { same: 4015, means: "The playlist is damaged, or isn’t a playlist.", tryThis: "Open the address. It often returns an error page instead." },
+  manifestIncompatibleCodecsError: { same: 4032, means: "This browser can’t play the formats that this video comes in.", tryThis: "Offer an H.264 and AAC version, which nearly every device can play." },
+  levelLoadError: { same: 1001, means: "The list of pieces couldn’t be loaded.", tryThis: "Open its address yourself, and check its status." },
+  levelLoadTimeOut: { same: 1003, means: "The list of pieces took too long to arrive.", tryThis: "Check how fast the server answers." },
+  fragLoadError: { same: 1001, means: "A piece couldn’t be loaded, and hls.js stopped trying.", tryThis: "Open the failed address yourself. After a lost connection, hls.startLoad() makes it try again." },
+  fragLoadTimeOut: { same: 1003, means: "A piece took longer than the player was willing to wait.", tryThis: "Compare the size of the pieces with the internet speed, and check how fast the server answers." },
+  fragParsingError: { same: 3014, means: "A piece arrived, but hls.js couldn’t read it.", tryThis: "Download the piece and check it. It may be cut short, or an error page with the wrong name." },
+  fragDecryptError: { means: "A piece couldn’t be unlocked.", tryThis: "Check that the key in the playlist is the one that the pieces were locked with." },
+  bufferAppendError: { same: 3014, means: "The browser refused a piece of video.", tryThis: "Check that the piece is complete, and that the codec in the playlist matches the one in the file." },
+  bufferAppendingError: { same: 3014, means: "The browser refused a piece of video.", tryThis: "Check that the piece is complete, and that the codec in the playlist matches the one in the file." },
+  bufferAddCodecError: { same: 4032, means: "This browser can’t play the codec of this video.", tryThis: "Offer an H.264 and AAC version, which nearly every device can play." },
+  bufferFullError: { same: 3017, means: "The device ran out of memory for video.", tryThis: "Save fewer seconds ahead on this device (maxBufferLength and backBufferLength)." },
+  keyLoadError: { same: 1001, means: "The key that unlocks the video couldn’t be loaded.", tryThis: "Open the address of the key, and check the login that it needs." },
+  keySystemNoAccess: { same: 6001, means: "This browser doesn’t have the copy protection that the video asks for.", tryThis: "Offer Widevine, PlayReady and FairPlay, and check that the page uses HTTPS." },
+  keySystemNoConfiguredLicense: { same: 6012, means: "The video is locked, but the player wasn’t told where to get a licence.", tryThis: "Set drmSystems and emeEnabled in the hls.js settings." },
+  keySystemLicenseRequestFailed: { same: 6007, means: "The request for a copy protection licence failed.", tryThis: "Check the licence address, and the login or token that your app sends with it." },
+  keySystemSessionUpdateFailed: { same: 6008, means: "The licence arrived, but the browser didn’t accept it.", tryThis: "Check that the server sends the plain licence. If it is wrapped in JSON, unwrap it with licenseResponseCallback." },
+  keySystemStatusOutputRestricted: { same: 6013, means: "The licence doesn’t allow this screen.", tryThis: "Offer a lower quality with softer rules, and check the output protection (HDCP) in your licence settings." },
+};
+const hlsRow = ({ code, from }: Note) => (from === "hls.js" && typeof code === "string" && Object.hasOwn(HLS, code) ? HLS[code] : undefined);
+
+/** The error number of a player, in Shaka's numbers. Null for a browser error, and for an error that we don't know. */
+export function playerCode(note: Note): number | null {
+  if (note.k !== "error") return null;
+  return note.from === "shaka" && typeof note.code === "number" ? note.code : (hlsRow(note)?.same ?? null);
+}
+
+/** How we call an error in a sentence. A name is only used when it is one of ours, because a report can hold any text. */
+export function errorName(note: Note): string {
+  if (hlsRow(note)) return note.code as string;
+  return typeof note.code === "number" && Number.isFinite(note.code) ? String(Math.floor(note.code)) : "0";
+}
+
 /** Every different error in these notes, explained. Codes that we have no explanation for are left out. */
 export function explainErrors(notes: readonly Note[]): ErrorHelp[] {
   const found = new Map<string, ErrorHelp>();
-  for (const { k, code, from } of notes) {
+  for (const note of notes) {
+    const { k, code, from } = note;
+    const named = k === "error" && hlsRow(note);
+    if (named) found.set(code as string, { code: code as string, name: code as string, means: named.means, tryThis: named.tryThis });
     if (k !== "error" || typeof code !== "number") continue;
     const table = from === "shaka" ? SHAKA : BROWSER;
     const row = Object.hasOwn(table, code) ? table[code] : undefined;

@@ -2,7 +2,7 @@
 
 A flight recorder for web video players. When a viewer says "it froze", you see what went wrong and how to fix it.
 
-> **Status:** early build. The recorder works with Shaka Player and plain `<video>`. Reports go to your own free server or to a file, and the
+> **Status:** early build. The recorder works with Shaka Player, hls.js and plain `<video>`. Reports go to your own free server or to a file, and the
 > website sorts them, names the cause and suggests a fix. The npm package isn't released yet. The [plan](./PLAN.md) shows what is done and what is next.
 
 ## How it works

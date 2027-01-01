@@ -1,5 +1,6 @@
 import { describeDevice } from "./device.ts";
 import { pack, saveFile } from "./file.ts";
+import { followHls, isHls } from "./hls.ts";
 import { Memory, type Line } from "./memory.ts";
 import type { Adapter, Recorder, State } from "./recorder.ts";
 import { followShaka, isShaka } from "./shaka.ts";
@@ -48,7 +49,7 @@ const newId = () =>
 function findRecording(slot: string): { id: string; startedAt: number; old: boolean } {
   try {
     const saved = JSON.parse(sessionStorage.getItem(slot) ?? "null");
-    if (saved?.id && saved.startedAt <= Date.now()) return { ...saved, old: true };
+    if (saved?.id && saved.startedAt <= Date.now()) return { id: saved.id, startedAt: saved.startedAt, old: true };
   } catch {
     /* Storage is blocked or damaged: start fresh. */
   }
@@ -58,7 +59,7 @@ function findRecording(slot: string): { id: string; startedAt: number; old: bool
   } catch {
     /* Recording works without it. Only the notes from before a reload are lost. */
   }
-  return { ...fresh, old: false };
+  return { id: fresh.id, startedAt: fresh.startedAt, old: false };
 }
 
 /** One-viewer mode: until when does this device send reports by itself? */
@@ -118,7 +119,7 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
   const rec: Recorder = {
     safe,
     note(kind, data) {
-      const line = memory.add({ t: now(), k: kind, ...data });
+      const line = memory.add(Object.assign({ t: now(), k: kind }, data));
       unsaved.push(line);
       if (kind === "seek") jumped = line.t;
       if (kind === "error") save(); // a crash may follow
@@ -201,8 +202,7 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
   function choose(target: object): Adapter | undefined {
     if (isShaka(target)) return followShaka(rec, target);
     if ("currentTime" in target && "buffered" in target) return followVideo(rec, () => target as HTMLMediaElement, "video");
-    // hls.js has its own adapter in Phase 6. Until then, the <video> underneath gives the basics.
-    if ("attachMedia" in target && "media" in target) return followVideo(rec, () => (target as { media: HTMLMediaElement | null }).media, "hls.js");
+    if (isHls(target)) return followHls(rec, target);
     return undefined;
   }
 
@@ -287,7 +287,7 @@ export function createBlackbox(options: BlackboxOptions = {}): Blackbox {
       try {
         start();
         await restored;
-        const trigger = { type: "report", t: now(), ...(note ? { note: String(note).slice(0, 1000) } : {}) };
+        const trigger = { type: "report", t: now(), note: note ? String(note).slice(0, 1000) : undefined };
         rec.note("report");
         const id = newId();
         const text = write(id, trigger);

@@ -319,7 +319,7 @@ that is only this machine warming up.
 
 ### Phase 6: Launch
 **Build**
-- [ ] hls.js adapter
+- [x] hls.js adapter (1 Jan 2027). The script-tag build is now 7.99 KB, so the 8 KB limit leaves no room
 - [ ] Add Black Box to MyFAST, with the consent line
 - [ ] Test in Safari, on a real iPhone and Android phone, and on Samsung and LG TV emulators
 - [ ] Release on npm, record a 30-second demo, write the portfolio text and a draft launch post

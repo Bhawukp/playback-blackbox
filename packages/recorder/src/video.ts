@@ -99,7 +99,8 @@ export function followVideo(rec: Recorder, find: () => HTMLMediaElement | null, 
         buf: savedAhead(video),
         paused: video.paused,
         res: (video as HTMLVideoElement).videoHeight || null,
-        ...(frames ? { dropped: frames.droppedVideoFrames, decoded: frames.totalVideoFrames } : {}),
+        dropped: frames?.droppedVideoFrames,
+        decoded: frames?.totalVideoFrames,
       });
     },
     detach() {

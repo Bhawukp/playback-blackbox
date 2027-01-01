@@ -2,7 +2,7 @@
    with what was really broken.
 
      npm run accuracy                      one round of every case with the practice films, about a minute
-     npm run accuracy -- 2 slow,cut        two rounds of some cases
+     npm run accuracy -- 2 slow,hls.js     two rounds of some cases, or of one player
      npm run accuracy -- 10 final          ten rounds with the other two films, saved in results.json
 
    Needs ffmpeg and Google Chrome. The expected answers below were written down before the first run.
@@ -27,6 +27,7 @@ const only = process.argv
   .slice(3)
   .find((word) => word !== "final")
   ?.split(",");
+const chosen = ({ id, as = [] }) => !only || only.includes(id) || only.some((word) => as.includes(word));
 const FILMS = final ? ALL.final : ALL.practice;
 const AT_ONCE = 4; // more would make a laptop slow, and then the films stutter for the wrong reason
 
@@ -45,6 +46,16 @@ const CASES = [
   { id: "cut", name: "Plain <video>: the internet is gone", right: "connection", as: ["plain"] },
   { id: "healthy", name: "Nothing is wrong, and the viewer jumps, pauses or just watches", right: null, as: ["hls", "dash", "live", "locked", "plain"] },
   { id: "hiccup", name: "One download fails, and the second try works", right: null },
+  { id: "missing", name: "hls.js: pieces are missing (404)", right: "server", as: ["hls.js"] },
+  { id: "refused", name: "hls.js: pieces are refused (403)", right: "server", as: ["hls.js"] },
+  { id: "failing", name: "hls.js: the server fails (500 or 503)", right: "server", as: ["hls.js"] },
+  { id: "damaged", name: "hls.js: pieces arrive damaged", right: "server", as: ["hls.js"] },
+  { id: "slow", name: "hls.js: the internet is too slow", right: "slow", as: ["hls.js"] },
+  { id: "offline", name: "hls.js: the device goes offline", right: "connection", as: ["hls.js"] },
+  { id: "cut", name: "hls.js: the internet behind the Wi-Fi is gone", right: "connection", as: ["hls.js"] },
+  { id: "stale", name: "hls.js: a live channel gets stuck", right: "stale", as: ["hls.js live"] },
+  { id: "healthy", name: "hls.js: nothing is wrong", right: null, as: ["hls.js", "hls.js live"] },
+  { id: "hiccup", name: "hls.js: one download fails, and the second try works", right: null, as: ["hls.js"] },
 ];
 
 /* The same rounds give the same choices every time. */
@@ -63,6 +74,7 @@ function dice(seed) {
 const runs = new Map(); // what is broken, for each running test
 const FILES = {
   "/shaka.js": `${root}/node_modules/shaka-player/dist/shaka-player.compiled.js`,
+  "/hls.js": `${root}/node_modules/hls.js/dist/hls.min.js`,
   "/blackbox.js": `${root}/packages/recorder/dist/legacy.js`,
 };
 const TYPES = { js: "text/javascript", mpd: "application/dash+xml", m3u8: "application/vnd.apple.mpegurl", mp4: "video/mp4" };
@@ -82,7 +94,7 @@ async function answer(request, response) {
   if (pathname === "/")
     return end(
       200,
-      "<!doctype html><title>Accuracy</title><video muted playsinline width=640 height=360></video><script src=/shaka.js></script><script src=/blackbox.js></script>",
+      "<!doctype html><title>Accuracy</title><video muted playsinline width=640 height=360></video><script src=/shaka.js></script><script src=/hls.js></script><script src=/blackbox.js></script>",
       "text/html",
     );
   if (FILES[pathname]) return end(200, await readFile(FILES[pathname]), TYPES.js);
@@ -194,7 +206,11 @@ async function test(browser, port, { id: fault, right, as = ["hls", "dash"], fir
       async ({ base, how, ahead }) => {
         const video = document.querySelector("video");
         let player = video;
-        if (how !== "plain") {
+        const hls = how.startsWith("hls.js");
+        if (hls) {
+          player = new Hls({ maxBufferLength: ahead, maxMaxBufferLength: ahead });
+          player.attachMedia(video);
+        } else if (how !== "plain") {
           shaka.polyfill.installAll();
           player = new shaka.Player();
           await player.attach(video);
@@ -213,9 +229,11 @@ async function test(browser, port, { id: fault, right, as = ["hls", "dash"], fir
           last = video.currentTime;
           if (performance.now() - moved > (truth.started ? 2000 : 8000) || video.error || (video.ended && video.currentTime < 170)) truth.frozen = true;
         }, 100);
-        if (how !== "plain") player.addEventListener("error", (event) => (truth.error = event.detail.code));
-        const address = { hls: "master.m3u8", live: "live/master.m3u8", dash: "main.mpd", locked: "locked.mpd", plain: "film.mp4" }[how];
-        if (how === "plain") video.src = `${base}/${address}`;
+        if (hls) player.on("hlsError", (_, { fatal, details }) => fatal && (truth.error = details));
+        else if (how !== "plain") player.addEventListener("error", (event) => (truth.error = event.detail.code));
+        const address = { hls: "master.m3u8", live: "live/master.m3u8", dash: "main.mpd", locked: "locked.mpd", plain: "film.mp4", "hls.js": "master.m3u8", "hls.js live": "live/master.m3u8" }[how];
+        if (hls) player.loadSource(`${base}/${address}`);
+        else if (how === "plain") video.src = `${base}/${address}`;
         else player.load(`${base}/${address}`).catch((error) => (truth.error = error.code));
         video.play().catch(() => {});
       },
@@ -287,7 +305,7 @@ server.listen(0);
 await once(server, "listening");
 const browser = await chromium.launch({ channel: "chrome", args: ["--autoplay-policy=no-user-gesture-required"] });
 const jobs = [];
-for (let round = 0; round < rounds; round++) CASES.forEach((c, i) => (!only || only.includes(c.id)) && jobs.push({ c, round, seed: 1000 * (i + 1) + round }));
+for (let round = 0; round < rounds; round++) CASES.forEach((c, i) => chosen(c) && jobs.push({ c, round, seed: 1000 * (i + 1) + round }));
 const results = CASES.map(() => []);
 const began = Date.now();
 let done = 0;

@@ -12,78 +12,78 @@ const SMALL = 60_000;
 
 export class Sender {
   /** For browsers that don't let us store anything. */
-  #memory = new Map<string, Kept>();
-  #busy = false;
-  #again = false;
-  #tries = 0;
-  #timer: ReturnType<typeof setTimeout> | undefined;
-  #server: string;
-  #key: string;
+  private memory = new Map<string, Kept>();
+  private busy = false;
+  private again = false;
+  private tries = 0;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private server: string;
+  private key: string;
 
   constructor(server: string, key = "") {
-    this.#server = server.replace(/\/+$/, "");
-    this.#key = key;
+    this.server = server.replace(/\/+$/, "");
+    this.key = key;
   }
 
   /** Resolves when the report is safe on the device. Reports that aren't finished are sent only if the page dies. */
   async keep(id: string, text: string, auto: boolean, finished = true): Promise<void> {
-    const report: Kept = { at: Date.now(), text, auto, to: this.#server, after: finished ? 0 : Date.now() + 15_000 };
-    await putReport(id, report).catch(() => this.#memory.set(id, report));
+    const report: Kept = { at: Date.now(), text, auto, to: this.server, after: finished ? 0 : Date.now() + 15_000 };
+    await putReport(id, report).catch(() => this.memory.set(id, report));
     if (finished) this.retry();
   }
 
   /** The page is closing. There is no time left to compress anything, so only a small report makes it. The rest goes next time. */
   lastChance(id: string, text: string): void {
     const body = new Blob([text]);
-    if (body.size < SMALL) this.#post(id, body).catch(() => {});
+    if (body.size < SMALL) this.post(id, body).catch(() => {});
   }
 
   /** Something changed, such as a new report or the internet coming back. Try now. */
   retry(): void {
-    this.#tries = 0;
+    this.tries = 0;
     void this.flush();
   }
 
   async flush(): Promise<void> {
-    this.#again = true;
-    if (this.#busy) return;
-    this.#busy = true;
-    clearTimeout(this.#timer);
+    this.again = true;
+    if (this.busy) return;
+    this.busy = true;
+    clearTimeout(this.timer);
     let failed = false;
     let next = Infinity; // when an unfinished report may go
-    while (this.#again) {
-      this.#again = failed = false;
+    while (this.again) {
+      this.again = failed = false;
       next = Infinity;
-      const stored = await unsentReports(this.#server).catch((): [string, Kept][] => []);
-      for (const [id, report] of [...stored, ...this.#memory]) {
+      const stored = await unsentReports(this.server).catch((): [string, Kept][] => []);
+      for (const [id, report] of [...stored, ...this.memory]) {
         if ((report.after ?? 0) > Date.now()) next = Math.min(next, report.after! - Date.now());
-        else if (await this.#send(id, report)) await this.#settle(id, report);
+        else if (await this.send(id, report)) await this.settle(id, report);
         else {
           failed = true;
           break; // the others would fail too
         }
       }
     }
-    this.#busy = false;
-    if (failed && this.#tries++ < MOST_TRIES) {
+    this.busy = false;
+    if (failed && this.tries++ < MOST_TRIES) {
       // A little chance, so that thousands of viewers don't all come back in the same second.
-      next = Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** (this.#tries - 1)) * (0.75 + Math.random() / 2);
+      next = Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** (this.tries - 1)) * (0.75 + Math.random() / 2);
     }
-    if (next < Infinity) this.#timer = setTimeout(() => void this.flush(), next + 50);
+    if (next < Infinity) this.timer = setTimeout(() => void this.flush(), next + 50);
   }
 
   /** Asks whether a one-viewer code is still good. Answers with the milliseconds that are left, or 0. */
   async check(code: string): Promise<number> {
-    const answer = await this.#fetch(`/v1/codes/${encodeURIComponent(code)}`, {});
+    const answer = await this.fetch(`/v1/codes/${encodeURIComponent(code)}`, {});
     if (!answer.ok) return 0;
     const { left } = await answer.json();
     return Number(left) || 0;
   }
 
   /** True when we are finished with this report: it arrived, or the server will never want it. */
-  async #send(id: string, report: Kept): Promise<boolean> {
+  private async send(id: string, report: Kept): Promise<boolean> {
     try {
-      const { ok, status } = await this.#post(id, await pack(report.text));
+      const { ok, status } = await this.post(id, await pack(report.text));
       if (ok) return true;
       if (status >= 500 || status === 408 || status === 429) return false;
       console.warn(`[Black Box] Your server refused a report (${status}). ${status === 401 ? "Check the public key." : "It was dropped."}`);
@@ -93,27 +93,30 @@ export class Sender {
     }
   }
 
-  async #settle(id: string, report: Kept): Promise<void> {
-    this.#memory.delete(id);
+  private async settle(id: string, report: Kept): Promise<void> {
+    this.memory.delete(id);
     // An automatic report leaves an empty shell behind, which counts towards today's five.
     await (report.auto ? putReport(id, { at: report.at, text: "", auto: true }) : removeReport(id)).catch(() => {});
   }
 
-  #post(id: string, body: Blob): Promise<Response> {
-    return this.#fetch("/v1/reports", { method: "POST", body, keepalive: body.size < SMALL }, { "X-Blackbox-Id": id });
+  private post(id: string, body: Blob): Promise<Response> {
+    return this.fetch("/v1/reports", { method: "POST", body, keepalive: body.size < SMALL }, { "X-Blackbox-Id": id });
   }
 
-  async #fetch(path: string, options: RequestInit, headers: Record<string, string> = {}): Promise<Response> {
+  private async fetch(path: string, options: RequestInit, headers: Record<string, string> = {}): Promise<Response> {
     const stop = typeof AbortController === "function" ? new AbortController() : undefined;
     const timer = setTimeout(() => stop?.abort(), TIMEOUT_MS);
     try {
-      return await fetch(this.#server + path, {
-        ...options,
-        headers: { ...headers, "X-Blackbox-Key": this.#key },
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        signal: stop?.signal,
-      });
+      // No "..." for objects anywhere in this package: in the build for old TVs, it costs a quarter of a kilobyte.
+      return await fetch(
+        this.server + path,
+        Object.assign({}, options, {
+          headers: Object.assign({ "X-Blackbox-Key": this.key }, headers),
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          signal: stop?.signal,
+        }),
+      );
     } finally {
       clearTimeout(timer);
     }

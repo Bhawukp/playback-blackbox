@@ -29,9 +29,9 @@ useEffect(() => box.attach(ref.current), []);
 |---|---|---|
 | Shaka Player 5.3 or later | the `shaka.Player` | Full |
 | `<video>` | the element | Basic: state, saved seconds, quality, errors |
-| hls.js | the `Hls` object | Basic for now, full later |
+| hls.js 1.7 | the `Hls` object | Full |
 
-For Shaka, attach **before** `player.load()`, so that the first requests are written down too.
+For Shaka and hls.js, attach **before** `player.load()` or `hls.loadSource()`, so that the first requests are written down too.
 
 ## Options
 

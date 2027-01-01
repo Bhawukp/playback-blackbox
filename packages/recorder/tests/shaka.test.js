@@ -12,7 +12,7 @@ function setup() {
     isLive: () => false,
   });
   const rec = {
-    note: (k, data) => notes.push({ k, ...data }),
+    note: (k, data) => notes.push(JSON.parse(JSON.stringify({ k, ...data }))), // the way a report stores it
     state: (s) => notes.push({ k: "state", s }),
     sample: () => {},
     fatal: () => notes.push({ k: "FATAL" }),
