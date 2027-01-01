@@ -166,7 +166,7 @@ own server, so it was never needed.
 - **Keys:** the public key is a Worker secret only for convenience. Of the admin key, only the SHA-256 hash is stored. That is enough,
   because the key is 256 random bits and can't be guessed. Keys are compared in constant time.
 - **Limits:** 1 MB per report, 1,000 reports and 20 MB in 24 hours (counted from an index, no extra writes), and 30 a minute for one IP address
-  with Cloudflare's rate limiter, when the plan allows it. The IP address is never stored.
+  with Cloudflare's rate limiter, which the owner's free account accepted. The IP address is never stored.
 - **Storage:** as base64 text. In a local test it was up to three times as fast as a BLOB for a whole request (1 MB: 58 against 172 ms to write), which
   matters with 10 ms of CPU. It takes a third more space: 20 MB a day for 14 days is about 375 MB of the free 500.
 - **CORS:** any origin, no cookies. The admin key is typed by the developer and travels in a header.
@@ -246,12 +246,12 @@ Optional prose summary via Chrome's built-in Prompt API **[verify]** availabilit
 
 ## 13. Evaluation (Bug Zoo)
 
-- A page plays public test streams while a service worker injects faults: segment 404/500/timeouts, slow segments,
-  stale live playlist, bad licence response, wrong codec string; bandwidth shaping reuses StreamDoctor's
-  `src/lib/player/shaper.js` approach.
-- Each run is labelled with its injected fault. A script produces **precision and recall per detector** and **top-1
-  verdict accuracy**; results are published in the README with the number of runs.
-- Healthy sampled sessions are the negatives (false-positive rate).
+- **Bug Zoo** (`/zoo`): a service worker breaks the film in the visitor's own browser. It also plays the part of a Black Box server, so a visitor sees the
+  whole way from freeze to report. Those reports stay in that browser, and only the last 20 are kept.
+- **Accuracy test** (`packages/diagnose/accuracy`): a real HTTP server breaks the films, without any website code. The moment of the fault, the strength of
+  the fault, the saved seconds and the moment of the report are drawn by lot, the same way each time. The page checks by itself whether the picture really stopped.
+- The expected answer of each case is written in the script. Films used to improve the rules are never used for the published numbers.
+- Healthy films, and a download that works on the second try, count too: inventing a problem is a wrong answer.
 
 ## 14. Performance budgets
 

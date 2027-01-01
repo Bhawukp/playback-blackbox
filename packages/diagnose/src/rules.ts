@@ -8,7 +8,7 @@
  */
 import type { Note } from "./index.ts";
 import { isNumber, type Facts } from "./facts.ts";
-import { duration, type Failure } from "./story.ts";
+import { duration, nameOf, type Failure } from "./story.ts";
 
 /** One thing we checked, and whether it agrees. Checks replace a made-up confidence number. */
 export interface Check {
@@ -65,7 +65,7 @@ const othersArrived = ({ arrived, failures }: Facts) => {
 
 /** 1. The internet connection dropped. */
 export const connection: Rule = (facts) => {
-  const { notes, failures, arrived, from, to, seesDownloads } = facts;
+  const { notes, failures, arrived, from, to, seesDownloads, inVain } = facts;
   const quiet = failures.filter((f) => silent(f) && matters(f));
   const first = quiet[0];
   const offline = notes.findLast((n) => n.k === "page" && (n.a === "offline" || n.a === "online") && n.t <= Math.max(from, first?.from ?? 0) + 1000);
@@ -75,12 +75,14 @@ export const connection: Rule = (facts) => {
   const others = othersArrived(facts);
   const refused = failures.some((f) => matters(f) && answered(f));
 
-  if (!refused && (saidOffline || (workedBefore && ((first && !others) || lost)))) {
+  if (!refused && (saidOffline || (workedBefore && ((first && !others) || lost || inVain.length)))) {
     const checks: Check[] = [];
+    const hidden = inVain.length > 0 && !saidOffline;
     if (first) {
       const tries = quiet.reduce((sum, f) => sum + f.times, 0);
       checks.push({ ok: true, text: `${first.name} got no answer, and neither did anything after it (${tries} ${tries === 1 ? "try" : "tries"})`, t: first.from });
     }
+    if (inVain.length) checks.push({ ok: true, text: `The browser asked for the video file ${inVain.length} more times and got nothing`, t: inVain[0]!.t });
     if (lost) checks.push({ ok: true, text: "The browser said that it lost the connection while downloading", t: lost.t });
     if (workedBefore) checks.push({ ok: true, text: "Everything had worked until then" });
     if (!lost) checks.push(emptyCheck(facts));
@@ -92,8 +94,10 @@ export const connection: Rule = (facts) => {
     return {
       found: {
         id: "connection",
-        because: "the internet connection was lost",
-        why: "The video was fine. The viewer’s device suddenly couldn’t reach anything, so no new pieces arrived.",
+        because: hidden ? "the connection to the video was lost" : "the internet connection was lost",
+        why: hidden
+          ? "The video had been arriving, and then nothing came any more. Usually the viewer’s internet went away. This player doesn’t show whether your server stopped answering instead: if many viewers report it at the same time, look there."
+          : "The video was fine. The viewer’s device suddenly couldn’t reach anything, so no new pieces arrived.",
         fix: seesDownloads
           ? "You can’t fix the connection, but you can handle it. Tell the viewer that they are offline, and call player.retryStreaming() when the browser’s “online” event fires, so that the video carries on by itself."
           : "You can’t fix the connection, but you can handle it. Tell the viewer that they are offline. When the browser’s “online” event fires, load the video again and jump back to the same place.",
@@ -169,6 +173,23 @@ const wordsFor = (f: Failure) =>
 export const server: Rule = (facts) => {
   const { failures, live, arrived } = facts;
   const candidates = failures.filter((f) => matters(f) && !isLicence(f));
+  const { useless } = facts;
+  if (useless.length && !candidates.length && facts.ranOut) {
+    return {
+      found: {
+        id: "server",
+        because: "the pieces that arrived couldn’t be played",
+        why: "The server sent pieces and said that all was well, but nothing in them could be shown. So the player kept downloading while the saved seconds ran out.",
+        fix: "Download one of these pieces and look inside. It may be an error page that your server or CDN sent as a success (200), or a file that was cut short or packaged wrongly.",
+        checks: [
+          { ok: true, text: `${useless.length} pieces arrived completely, and the saved video didn’t grow`, t: useless[0]!.t },
+          { ok: true, text: "No download failed, so the connection was fine" },
+          emptyCheck(facts),
+        ],
+        urls: [...new Set(useless.map((n) => String(n.url)))].slice(0, 3),
+      },
+    };
+  }
   const failed = candidates.find(answered) ?? (othersArrived(facts) || !arrived.length ? candidates.find(silent) : undefined);
   if (!failed && failures.some(isLicence)) return { no: "The video’s own files arrived." };
   if (!failed) return facts.seesDownloads ? { no: "No server answered with an error." } : { unsure: "Whether a server answered with an error: this player doesn’t show its downloads." };
@@ -260,36 +281,43 @@ export const stale: Rule = (facts) => {
 
 /** 5. The internet was too slow for the video. */
 export const slow: Rule = (facts) => {
-  const { failures, speed, needs, supply, ranOut, from } = facts;
+  const { failures, speed, needs, supply, ranOut, from, waiting } = facts;
   const others = failures.filter((f) => matters(f) && f.kind !== "late");
   const late = failures.find((f) => f.kind === "late" && matters(f));
   const tooSlow = speed !== null && needs !== null && speed < needs * 1.1;
   // Weak evidence, so it counts only for a player that hides its downloads.
-  const trickle = !facts.seesDownloads && supply !== null && supply.arrived > 0.3 && supply.arrived / supply.seconds < 0.9;
+  const trickle = !facts.seesDownloads && supply !== null && !supply.stopped && supply.arrived > 0.3 && supply.arrived / supply.seconds < 0.9;
 
-  if (ranOut && !others.length && (tooSlow || late || trickle)) {
+  if (ranOut && !others.length && (tooSlow || late || trickle || waiting)) {
     const checks: Check[] = [];
     if (speed !== null && needs !== null) {
       checks.push({ ok: tooSlow, text: tooSlow ? `Video arrived at ${mbps(speed)}, and this quality needs ${mbps(needs)}` : `The speed we measured, ${mbps(speed)}, should have been enough for this quality (${mbps(needs)})`, t: from });
     }
     if (late) checks.push({ ok: true, text: `${late.name} took so long that the player stopped waiting, ${times(late.times)}`, t: late.from });
+    if (waiting) checks.push({ ok: true, text: `${nameOf(waiting)} had been arriving for ${duration(waiting.ms as number)}, and still wasn’t complete`, t: waiting.t });
     if (supply) {
       const little = supply.arrived / supply.seconds < 0.9;
       checks.push({ ok: little, text: `Around the freeze, ${duration(supply.arrived * 1000)} of new video arrived in ${duration(supply.seconds * 1000)}` });
     }
     checks.push({ ok: true, text: "No server answered with an error" }, emptyCheck(facts));
     if (facts.seesDownloads === false) checks.splice(-2, 1); // a plain <video> can't tell us that
+    // The report came before the slow piece did, so its speed is unknown.
+    const early = Boolean(waiting) && !tooSlow && !late && !trickle;
     const serverSlow = late && !tooSlow && speed !== null;
     return {
       found: {
         id: "slow",
-        because: serverSlow ? "the server was too slow" : trickle ? "it arrived too slowly" : "the internet was too slow for it",
-        why: serverSlow
+        because: early ? "a piece of it arrived too slowly" : serverSlow ? "the server was too slow" : trickle ? "it arrived too slowly" : "the internet was too slow for it",
+        why: early
+          ? "The server had started to send a piece, but it took so long that the player ran out of video. The report was made before the piece was complete, so we can’t tell whether the viewer’s internet or your server was slow."
+          : serverSlow
           ? "The connection was fast enough, but a piece took so long that the player ran out of video while waiting."
           : trickle
             ? "The video did arrive, but slower than it was watched, so the saved seconds ran out. This player doesn’t show whether the viewer’s internet or your server was slow."
             : "The pieces did arrive, but each took longer to download than to watch. So the player used up its saved seconds, and had to wait.",
-        fix: serverSlow
+        fix: early
+          ? "Look for more reports from the same time. Many viewers at once means that your server or CDN was slow. If it’s only one, it was probably their internet, and a lower quality for slow connections helps."
+          : serverSlow
           ? `Check how fast your server or CDN answers for this file. The first viewer of a film often waits longest, because the CDN doesn’t have it yet.`
           : facts.seesDownloads
             ? "Offer a lower quality for slow connections, and let the player start with it. If you already do, save more seconds ahead (streaming.bufferingGoal)."

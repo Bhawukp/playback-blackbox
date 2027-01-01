@@ -78,7 +78,7 @@ const box = createBlackbox({ server: "https://YOUR-ADDRESS", key: "YOUR-PUBLIC-K
 
 Then open `/inbox` on the website, and fill in your address and your **admin** key.
 
-To make this repo's own test page (`/lab`) send to your server, create `apps/web/.env.local` and start the website again. On Vercel, add the
+To make this repo's own test page (`/lab`, a Bug Zoo that isn't linked anywhere) send to your server, create `apps/web/.env.local` and start the website again. On Vercel, add the
 same two as environment variables and deploy again.
 
 ```bash

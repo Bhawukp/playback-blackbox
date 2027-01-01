@@ -1,6 +1,5 @@
 // Measures what the recorder costs. Start the website first (npm run dev), then: node packages/recorder/measure.mjs
 import { chromium } from "@playwright/test";
-import { readFile } from "node:fs/promises";
 import { readReport } from "playback-blackbox/format";
 import { Memory } from "./src/memory.ts";
 
@@ -19,7 +18,8 @@ await page.addInitScript(() => {
     }, ms, ...rest);
 });
 const cdp = await page.context().newCDPSession(page);
-await page.goto(`${url}/lab`);
+await page.goto(`${url}/zoo`);
+await page.getByRole("button", { name: "Nothing is wrong" }).click();
 await page.waitForFunction(() => document.querySelector("video").currentTime > 1);
 // Normal and slowed speed take turns, so that a busy moment on this computer can't favour one of them.
 const times = { 1: [], 4: [] };
@@ -39,9 +39,10 @@ await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
 const middle = (list) => +list.sort((a, b) => a - b)[list.length >> 1].toFixed(2);
 const mean = (list) => +(list.reduce((a, b) => a + b, 0) / list.length).toFixed(2);
 
-const waiting = page.waitForEvent("download");
-await page.getByRole("button", { name: "Report a problem" }).click();
-const packed = await readFile(await (await waiting).path());
+await page.getByRole("button", { name: "Report a problem now" }).click();
+await page.waitForURL(/\/r#from=/);
+// The Bug Zoo's pretend server keeps the report in this browser.
+const packed = Buffer.from(await page.evaluate(async () => Array.from(new Uint8Array(await (await fetch(decodeURIComponent(location.hash.slice(6)))).arrayBuffer()))));
 const { notes } = await readReport(new Blob([packed]));
 const minutes = (notes.at(-1).t - notes[0].t) / 60_000;
 const raw = notes.reduce((sum, note) => sum + JSON.stringify(note).length + 1, 0);

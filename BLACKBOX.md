@@ -2,7 +2,7 @@
 
 > **For the next agent: read [PLAN.md](./PLAN.md) first (locked, wins where files differ), then the
 > [Handoff](#handoff-start-here) section, then [DESIGN.md](./DESIGN.md).**
-> Owner: Bhawuk Pahuja (@Bhawukp). Last updated 31 Dec 2026: Phase 4 built.
+> Owner: Bhawuk Pahuja (@Bhawukp). Last updated 1 Jan 2027: Phase 5 built.
 
 ---
 
@@ -58,7 +58,12 @@ shows the cause. Full technical design: [DESIGN.md](./DESIGN.md).
   codes. Waiting for the owner: deploy on Cloudflare, report on a phone, and put the real load numbers in the README.
 - For tests: Chrome doesn't let a made-up page (`page.route`) call a server on this computer. Use a real page. Playwright doesn't see requests that a page sends
   while it closes, so check those on the server.
-- ⏭️ **Next: Phase 5, Website and Bug Zoo**, after the owner has tried Phase 4.
+- The owner deployed the server and received a report on 31 Dec 2026. The phone test and Vercel come at the very end. The owner never commits
+  `apps/server/wrangler.jsonc`, because it holds their database id: add files by name, not with `git add -A`.
+- ✅ **Phase 5, Website and Bug Zoo** (1 Jan 2027): product page with the 3D story (`apps/web/src/app/story`), live demo, `/zoo`, `/docs`. Everything that breaks films
+  is in `apps/web/src/bench` and `public/lab-sw.js`. `/lab` is the same zoo, connected to the server in `.env.local`. Accuracy test in `packages/diagnose/accuracy`.
+- Measure speed and accuracy on GitHub (Actions, Measure). On battery, the owner's laptop runs at a third of its speed and sleeps after a few minutes.
+- ⏭️ **Next: Phase 6, Launch**, after the owner has tried Phase 5.
 
 ### Decisions already made
 - Shaka Player is the reference adapter; `<video>` comes with it in Phase 1, and hls.js in Phase 6.

@@ -18,6 +18,7 @@
     "playback-blackbox": "*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "shaka-player": "^5.4.0"
+    "shaka-player": "^5.4.0",
+    "three": "^0.188.0"
   }
 }

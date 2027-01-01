@@ -1,0 +1,219 @@
+.story {
+  position: relative;
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 46% at 74% 44%, #1b6670, #0c3a42 45%, #05191d00 100%),
+    linear-gradient(#05191d, #062126 60%, #031114);
+}
+
+.stage img,
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stage img {
+  object-fit: cover;
+  object-position: 72% 50%;
+}
+
+.stage canvas {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.story[data-ready="true"] canvas {
+  opacity: 1;
+}
+
+.story[data-ready="true"] img {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+/* Keeps the words readable, whatever is behind them. */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #05191df0, #05191dd9 28%, #05191d00 54%),
+    linear-gradient(0deg, #031114e6, #03111400 24%);
+  pointer-events: none;
+}
+
+.tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 5px 12px;
+  border: 1px solid #4d8f97;
+  border-radius: 9px;
+  background: #05191de0;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.hot {
+  border-color: var(--fault);
+  background: var(--fault);
+  color: #1d020a;
+}
+
+.orange {
+  border-color: var(--orange);
+  background: var(--orange);
+  color: var(--on-orange);
+}
+
+/* Works like the bar of a video player. It needs the scene, because it shows where the film is. */
+.scrub {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  max-width: 1240px;
+  margin: auto;
+  padding: 0 max(16px, 3vw) max(18px, env(safe-area-inset-bottom, 0px));
+  visibility: hidden;
+}
+
+.story[data-ready="true"] .scrub {
+  visibility: visible;
+}
+
+.story .scrub p {
+  display: flex;
+  max-width: none;
+  margin: 0;
+  color: var(--ink);
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rail {
+  position: relative;
+  height: 4px;
+  margin-top: 12px;
+  border-radius: 2px;
+  background: #ffffff38;
+}
+
+.rail i {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--orange);
+  transform: scaleX(0.02);
+  transform-origin: 0 0;
+}
+
+.scrub nav {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.scrub a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.scrub a:hover,
+.scrub a[aria-current] {
+  color: #fff;
+  font-weight: 700;
+}
+
+.chapters {
+  position: relative;
+  z-index: 2;
+  margin-top: -100svh;
+  pointer-events: none;
+}
+
+.chapters section {
+  display: flex;
+  align-items: center;
+  max-width: 1240px;
+  min-height: 145svh;
+  margin: auto;
+  padding: 0 max(16px, 3vw);
+}
+
+.chapters section:first-child {
+  min-height: 100svh;
+}
+
+.chapters section:not(:first-child) {
+  scroll-margin-top: -22.5svh;
+}
+
+.chapters section > div {
+  width: min(500px, 100%);
+  pointer-events: auto;
+}
+
+.chapters section:first-child > div {
+  width: min(580px, 100%);
+}
+
+@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+  .stage::after {
+    background:
+      linear-gradient(180deg, #05191df0, #05191dd0 36%, #05191d00 56%),
+      linear-gradient(0deg, #031114f2, #03111400 22%);
+  }
+
+  .stage img {
+    top: 34%;
+    height: 66%;
+    object-position: 74% 50%;
+    mask-image: linear-gradient(transparent, #000 30%);
+  }
+
+  .chapters section {
+    align-items: flex-start;
+    padding-top: calc(22.5svh + 84px);
+  }
+
+  .chapters section:first-child {
+    padding-top: 104px;
+  }
+
+  .chapters section > div,
+  .chapters section:first-child > div {
+    width: min(600px, 100%);
+  }
+
+  .chapters section:not(:first-child) > div {
+    margin-inline: -6px;
+    padding: 18px;
+    border-radius: 20px;
+    background: #05191dd9;
+  }
+
+  .scrub {
+    padding-bottom: 22px;
+  }
+
+  .scrub nav {
+    display: none;
+  }
+}

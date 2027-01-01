@@ -8,6 +8,7 @@ import Report from "./Report";
 import styles from "./report.module.css";
 
 const EXAMPLE = "#example";
+const OWN = "Your own report. It was made in this browser and never uploaded.";
 
 /* Opens a report in the browser: a file, or one from a link to somebody's own server. Nothing is uploaded. */
 export default function Reader() {
@@ -61,7 +62,7 @@ export default function Reader() {
         open(async () => {
           if (!address) throw new Error("This link is damaged. Ask for it again, and copy all of it.");
           return fetchReport(address);
-        }, address && `Report from ${new URL(address).host}`);
+        }, address && (address.startsWith(`${location.origin}/demo-server/`) ? OWN : `Report from ${new URL(address).host}`));
       }
     };
     check();
@@ -112,7 +113,13 @@ export default function Reader() {
     <main className={styles.page} data-over={over || undefined}>
       <header className={styles.top}>
         <Link href="/">Playback Black Box</Link>
-        {opened && picker("Open another", styles.quiet)}
+        {opened?.name === OWN ? (
+          <Link className={styles.line} href="/zoo">
+            Break another film
+          </Link>
+        ) : (
+          opened && picker("Open another", styles.quiet)
+        )}
       </header>
 
       {opened ? (
@@ -142,7 +149,7 @@ export default function Reader() {
           </div>
           <p className={styles.small}>
             The file is read on this device and isn’t uploaded. No report yet?{" "}
-            <Link href="/lab">Break a test video and make one</Link>.
+            <Link href="/zoo">Break a film in the Bug Zoo and make one</Link>.
           </p>
         </div>
       )}

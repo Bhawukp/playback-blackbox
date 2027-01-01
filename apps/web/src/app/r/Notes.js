@@ -8,7 +8,7 @@ const failed = (n) => n.k === "net" && Boolean(n.err || n.status >= 400);
 const FILTERS = {
   events: ["Without the readings", (n) => n.k !== "sample" && n.k !== "stats"],
   problems: ["Problems", (n) => failed(n) || ["error", "gaveup", "stalled", "gap"].includes(n.k) || ["error", "buffering"].includes(n.s) || n.a === "offline"],
-  downloads: ["Downloads", (n) => n.k === "net" || n.k === "gaveup"],
+  downloads: ["Downloads", (n) => ["net", "gaveup", "waiting"].includes(n.k)],
   all: ["Everything", () => true],
 };
 const PAGE = 100;

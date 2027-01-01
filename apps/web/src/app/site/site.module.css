@@ -1,0 +1,112 @@
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  border-bottom: 1px solid var(--rule);
+  background: #05191df5;
+}
+
+.header > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1240px;
+  min-height: 64px;
+  margin: auto;
+  padding: 0 max(16px, 3vw);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.header nav {
+  display: flex;
+  margin-right: -12px;
+}
+
+.header nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.header nav a:hover {
+  background: var(--panel);
+}
+
+.footer {
+  background: var(--orange);
+  color: var(--on-orange);
+}
+
+.footer > div {
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(56px, 8vw, 110px) max(16px, 3vw) 40px;
+}
+
+.footer .big {
+  max-width: 11ch;
+  font-size: clamp(40px, 7vw, 92px);
+  font-stretch: 118%;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-top: 36px;
+}
+
+.footer a {
+  color: inherit;
+}
+
+.footer nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.footer .fine {
+  margin-top: 48px;
+  font-size: 15px;
+}
+
+.footer :focus-visible {
+  outline-color: var(--on-orange);
+}
+
+/* On a phone there is room for two. The footer has them all. */
+@media (max-width: 640px) {
+  .header nav a:nth-child(even):not(:last-child),
+  .header nav a:nth-child(3) {
+    display: none;
+  }
+}
+
+@media (max-width: 370px) {
+  .header nav {
+    display: none;
+  }
+}

@@ -38,6 +38,8 @@ const CANCELLED = 7001;
 const NO_TRIES_LEFT = 1010;
 const CRITICAL = 2;
 const MEDIA = 3;
+const SEGMENT = 1;
+const LONG_WAIT_MS = 2000;
 
 export const isShaka = (player: object): player is ShakaPlayer =>
   typeof (player as ShakaPlayer).getMediaElement === "function" && typeof (player as ShakaPlayer).getStats === "function";
@@ -65,6 +67,18 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
   };
 
   const about = (e: Download) => ({ type: e.context?.stream?.type ?? TYPES[e.requestType], url: cleanUrl(e.request.uris[0] ?? "") });
+  // Pieces that the server has started to send. A viewer may report a freeze while the slow one is still on its way.
+  const coming = new Map<string, { since: number; noted: number }>();
+  const waiting = () => {
+    if (!player.isBuffering()) return;
+    const now = performance.now();
+    for (const [uri, piece] of coming) {
+      if (now - piece.since < LONG_WAIT_MS || now - piece.noted < LONG_WAIT_MS) continue;
+      piece.noted = now;
+      rec.note("waiting", { type: TYPES[SEGMENT], url: cleanUrl(uri), ms: Math.round(now - piece.since) });
+    }
+  };
+
   let quality = "";
   const changed = (e: { oldTrack?: Track | null; newTrack?: Track | null }) => {
     const to = e.newTrack;
@@ -76,6 +90,7 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
   const on: Record<string, (event: never) => void> = {
     loading: () => {
       quality = "";
+      coming.clear();
       rec.state("loading");
       rec.note("source", { url: cleanUrl(player.getAssetUri?.() ?? "") });
     },
@@ -85,7 +100,11 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
       const el = player.getMediaElement();
       rec.state(!el || el.paused ? "paused" : "playing");
     },
+    downloadheadersreceived: (e: Download) => {
+      if (e.requestType === SEGMENT && e.request.uris[0]) coming.set(e.request.uris[0], { since: performance.now(), noted: 0 });
+    },
     downloadcompleted: (e: Download) => {
+      coming.delete(e.request.uris[0] ?? "");
       if (!TYPES[e.requestType]) return;
       const { data, status, timeMs, fromCache } = e.response ?? {};
       rec.note("net", {
@@ -98,6 +117,7 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
       });
     },
     downloadfailed: (e: Download) => {
+      coming.delete(e.request.uris[0] ?? "");
       // "Aborted" means that Shaka's own timer ran out: the server was too slow. That is a failure.
       const code = e.aborted ? TIMED_OUT : e.error?.code;
       // The player often cancels its own requests, for example after a jump. That isn't one.
@@ -135,6 +155,7 @@ export function followShaka(rec: Recorder, player: ShakaPlayer): Adapter {
     version: (player.constructor as { version?: string }).version,
     tick() {
       video.tick();
+      waiting();
       if (ticks++ % STATS_EVERY === 0) stats();
     },
     detach() {

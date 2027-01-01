@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { defineConfig } from "@playwright/test";
 
-const env = { NEXT_DIST_DIR: ".next-e2e" };
+// The empty values keep a real server from .env.local out of the tests.
+const env = { NEXT_DIST_DIR: ".next-e2e", NEXT_PUBLIC_BLACKBOX_SERVER: "", NEXT_PUBLIC_BLACKBOX_KEY: "" };
 // E2E_REUSE=1 uses servers that are already running, for quick repeats. They must be running the latest code.
 const reuseExistingServer = Boolean(process.env.E2E_REUSE);
 

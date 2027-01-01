@@ -1,0 +1,93 @@
+.page {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 760px);
+  gap: clamp(32px, 7vw, 110px);
+  align-items: start;
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(100px, 11vw, 136px) max(16px, 3vw) 100px;
+}
+
+.page > nav {
+  position: sticky;
+  top: 96px;
+  display: grid;
+}
+
+.page > nav a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.page > nav a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.page h1 {
+  font-size: clamp(38px, 5.4vw, 68px);
+}
+
+.page .lede {
+  margin-top: 14px;
+  font-size: clamp(18px, 1.7vw, 21px);
+}
+
+.page section {
+  display: grid;
+  gap: 16px;
+  margin-top: 64px;
+  scroll-margin-top: 96px;
+}
+
+.page h2 {
+  font-size: clamp(26px, 2.8vw, 36px);
+}
+
+.page p,
+.page dd {
+  color: var(--text);
+}
+
+.page b,
+.page article a {
+  color: var(--ink);
+}
+
+.page dl {
+  margin: 0;
+}
+
+.page dt {
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font-weight: 650;
+}
+
+.page dd {
+  margin: 4px 0 14px;
+}
+
+.page code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 0.9em ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 860px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page > nav {
+    position: static;
+    order: 1;
+    display: none;
+  }
+}

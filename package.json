@@ -14,7 +14,8 @@
     "build:packages": "npm run build -w playback-blackbox && npm run build -w diagnose",
     "lint": "eslint .",
     "test": "npm run build:packages && node --test \"packages/*/tests/*.test.js\" \"apps/server/tests/*.test.js\"",
-    "test:e2e": "npm run test:e2e -w web"
+    "test:e2e": "npm run test:e2e -w web",
+    "accuracy": "npm run build:packages && node packages/diagnose/accuracy/run.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

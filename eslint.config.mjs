@@ -4,7 +4,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["**/dist/**", "**/.next/**", "**/.next-e2e/**", "**/.wrangler/**", "**/test-results/**", "**/playwright-report/**", "**/next-env.d.ts", "prototype/**"]),
+  globalIgnores(["**/dist/**", "**/.next/**", "**/.next-e2e/**", "**/.wrangler/**", "**/test-results/**", "**/playwright-report/**", "**/next-env.d.ts", "prototype/**", ".films/**"]),
   js.configs.recommended,
   { rules: { "no-undef": "off" } },
   { files: ["packages/**/*.ts"], extends: [tseslint.configs.recommended] },

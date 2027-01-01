@@ -1,0 +1,49 @@
+# Slow measurements with published results. Started by hand: Actions, Measure, Run workflow.
+name: Measure
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  accuracy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm run accuracy -- 10 final
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: accuracy
+          path: |
+            packages/diagnose/accuracy/results.json
+            .films/wrong
+          include-hidden-files: true
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          (npm run start -w web &)
+          timeout 60 bash -c 'until curl -sfo /dev/null localhost:3000; do sleep 1; done'
+          # One measurement can be unlucky, so each page gets three.
+          for page in / /zoo /docs /r /r#example /inbox; do for i in 1 2 3; do
+            npx -y lighthouse@13 "http://localhost:3000$page" --quiet --chrome-flags=--headless=new --output=json --output-path=result.json
+            node -e 'const r = JSON.parse(require("fs").readFileSync("result.json")); console.log(process.argv[1], ...Object.values(r.categories).map((c) => c.id + " " + Math.round(c.score * 100)), "blocking", Math.round(r.audits["total-blocking-time"].numericValue) + " ms", "cpu", r.environment.benchmarkIndex)' "$page"
+          done; done

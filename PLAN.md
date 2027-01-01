@@ -289,15 +289,25 @@ load numbers of the real server. We also learn then whether the free plan includ
 
 ### Phase 5: Website and Bug Zoo
 **Build**
-- [ ] Rebuild the prototype in Next.js, following section 2
+- [x] Rebuild the prototype in Next.js, following section 2
 - [ ] Bring performance from 69 to 90 or more, using the steps in section 2
-- [ ] Bug Zoo: a page of faults that anyone can trigger, each making a real report
+- [x] Bug Zoo: a page of faults that anyone can trigger, each making a real report
 - [ ] Accuracy test: run each fault many times, on films not used while writing the rules. Publish right and wrong answers per rule
-- [ ] Docs: install, modes, privacy, running your own server
+- [x] Docs: install, modes, privacy, running your own server
 
 **Owner's part:** deploy to Vercel.
 
 **Done when** the Lighthouse targets are met on the deployed site and the accuracy table is in the README.
+
+**Built on 1 Jan 2027.** The owner deploys on Vercel at the very end, so the check of the deployed site and the test with a real phone move there.
+
+**Accuracy test:** `npm run accuracy`, in `packages/diagnose/accuracy`. A real server breaks real films in Chrome, and each report is compared with what was
+really broken. The practice films found three weaknesses, which are fixed: a lost connection and slow internet in a plain `<video>`, and damaged pieces that
+the server sends as a success. The published numbers come from two other films. Both that test and Lighthouse run on GitHub's machines (Actions, Measure),
+because a laptop on battery slows down and goes to sleep.
+
+**Known miss:** if every remaining piece is damaged, the player can jump to "the end" far too early, and we call that a normal end. The notes don't hold the
+length of the film.
 
 ### Phase 6: Launch
 **Build**

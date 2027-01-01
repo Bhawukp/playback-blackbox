@@ -70,9 +70,10 @@ You need [Node 24](https://nodejs.org) and Google Chrome.
 
 ```bash
 npm install
-npm run dev        # the website, at http://localhost:3000, the recorder test page at /lab, the report page at /r, the inbox at /inbox
+npm run dev        # the website, at http://localhost:3000: /zoo breaks videos, /r opens reports, /inbox lists them, /lab uses your own server
 npm test           # unit and server tests
 npm run test:e2e   # the website in real Chrome
+npm run accuracy   # breaks real films and counts the right answers. Needs ffmpeg
 npm run lint
 ```
 

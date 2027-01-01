@@ -122,7 +122,7 @@ function pieceOf(note: Note): number | null {
 }
 
 /** "Video piece 11" */
-function nameOf(note: Note): string {
+export function nameOf(note: Note): string {
   const [name, piece] = NAMES[typeOf(note)] ?? ["A file", false];
   if (!piece) return name;
   const number = pieceOf(note);

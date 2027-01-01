@@ -90,6 +90,24 @@ export default function Inbox() {
     start();
   }, [load]);
 
+  // A new report appears by itself: soon after the inbox opens, and then three times a minute while it is on screen.
+  const newest = inbox?.reports[0]?.share;
+  const open = Boolean(inbox);
+  useEffect(() => {
+    if (!login || !open || progress) return;
+    const look = async () => {
+      if (document.hidden) return;
+      const { reports } = await ask(login, "reports").catch(() => ({ reports: [] }));
+      if (reports.length && reports[0].share !== newest) load(login);
+    };
+    const soon = setTimeout(look, 2500);
+    const often = setInterval(look, 20_000);
+    return () => {
+      clearTimeout(soon);
+      clearInterval(often);
+    };
+  }, [login, open, newest, progress, load]);
+
   const forget = () => {
     turn.current++;
     remember(null);

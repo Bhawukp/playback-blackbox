@@ -1,0 +1,138 @@
+.page {
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(100px, 11vw, 136px) max(16px, 3vw) 80px;
+}
+
+.page h1 {
+  font-size: clamp(38px, 5.4vw, 68px);
+}
+
+.lede {
+  max-width: 58ch;
+  margin-top: 14px;
+  color: var(--text);
+  font-size: clamp(18px, 1.7vw, 21px);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: clamp(24px, 3.4vw, 48px);
+  align-items: start;
+  margin-top: 40px;
+}
+
+.watch {
+  position: sticky;
+  top: 88px;
+}
+
+.watch > :first-child {
+  scroll-margin: 88px 0 20px;
+}
+
+.guide {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  min-height: 176px;
+  margin-top: 18px;
+  align-content: start;
+}
+
+.guide h2 {
+  font-size: 24px;
+}
+
+.guide p {
+  margin-top: 6px;
+  color: var(--text);
+}
+
+.guide .saved {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.saved b {
+  margin-left: 6px;
+  color: var(--ink);
+  font-size: 21px;
+}
+
+.line,
+.exhibits button {
+  border: 1.5px solid #4d8f97;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.line {
+  min-height: 46px;
+  padding: 0 18px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.line:hover {
+  border-color: var(--ink);
+}
+
+.exhibits {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exhibits button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 16px 20px;
+  border-color: transparent;
+  border-radius: 16px;
+  background: var(--panel);
+  text-align: left;
+}
+
+.exhibits b {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.exhibits span {
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.exhibits button:hover:enabled {
+  border-color: #4d8f97;
+}
+
+.exhibits button[aria-pressed="true"] {
+  border-color: var(--ice);
+  background: var(--ice);
+  color: var(--bg);
+}
+
+.exhibits button[aria-pressed="true"] span {
+  color: #163a40;
+}
+
+@media (max-width: 860px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .watch {
+    position: static;
+  }
+}

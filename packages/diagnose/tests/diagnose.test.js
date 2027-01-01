@@ -11,6 +11,9 @@ const RECORDINGS = {
   "connection-lost-plain-video": "connection",
   "slow-internet": "slow",
   "slow-internet-plain-video": "slow",
+  "connection-cut-plain-video": "connection", // found by the accuracy test
+  "slow-start-plain-video": "slow", // found by the accuracy test
+  "damaged-pieces": "server", // found by the accuracy test
   "licence-refused": "licence",
   "live-stopped": "stale",
   "healthy-live": null,
@@ -102,6 +105,19 @@ test("a slow server on a fast connection isn't called slow internet", () => {
   assert.equal(result.cause.because, "the server was too slow");
 });
 
+test("a report that comes before the slow piece does still knows that a piece was slow", () => {
+  const coming = (t, ms) => ({ t, k: "waiting", type: "video", url: "https://a.com/video/9.mp4", ms });
+  const freeze = play(12000, 16000, drains(12000));
+  const result = ask(opened(), pieces(300, 5000), coming(13000, 5000), coming(15000, 7000), freeze);
+  assert.equal(idOf(result), "slow");
+  assert.equal(result.cause.because, "a piece of it arrived too slowly");
+  assert.ok(result.cause.checks.some((c) => /^Video piece 9 had been arriving for 7/.test(c.text)));
+  // It did arrive, quickly enough: then it isn't evidence.
+  assert.equal(idOf(ask(opened(), pieces(300, 5000), coming(13000, 2100), net(14000, "video", { url: "https://a.com/video/9.mp4" }), freeze)), null);
+  // An error is the better explanation.
+  assert.notEqual(idOf(ask(opened(), pieces(300, 5000), coming(13000, 5000), failed(8000, "video", { url: "https://a.com/video/8.mp4" }), freeze)), "slow");
+});
+
 const list = (t, hash, url = "/live.m3u8") => ({ t, k: "net", type: "playlist", url, status: 200, bytes: 500, ms: 20, hash });
 test("a live playlist that changes slowly is healthy", () => {
   // Pieces of six seconds: the player asks every two seconds, so most answers are the same.
@@ -119,7 +135,7 @@ test("a DASH channel whose playlist never changes is healthy", () => {
 test("a quality that the player no longer uses doesn't count as a stopped channel", () => {
   const old = [1000, 3000, 5000, 7000].map((t) => list(t, "old", "/hi.m3u8"));
   const now = Array.from({ length: 12 }, (_, i) => list(8000 + i * 2000, `n${i}`, "/lo.m3u8"));
-  const result = ask(opened({ live: true }), old, now, pieces(300, 29000), play(30000, 34000, drains(30000)));
+  const result = ask(opened({ live: true }), old, now, pieces(300, 20000), play(30000, 34000, drains(30000)));
   assert.equal(idOf(result), null);
   assert.ok(result.ruledOut.some((x) => /kept changing/.test(x)));
 });

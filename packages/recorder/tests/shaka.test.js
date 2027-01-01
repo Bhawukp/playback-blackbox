@@ -36,6 +36,26 @@ test("a failed download is written down without its token", () => {
   assert.deepEqual(notes, [{ k: "net", type: "video", url: "https://cdn.com/video/7.mp4", status: 404, err: 1001 }]);
 });
 
+test("a piece that is still arriving during a freeze is written down, and forgotten when it's done", (t) => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const { notes, player, adapter, send } = setup();
+  send("downloadheadersreceived", { requestType: 1, request });
+  send("downloadheadersreceived", { requestType: 0, request: { uris: ["/a.m3u8"] } });
+  now = 5000;
+  adapter.tick(); // not frozen
+  player.isBuffering = () => true;
+  const waits = () => notes.filter((n) => n.k === "waiting");
+  for (let i = 0; i < 4; i++, now += 500) adapter.tick();
+  assert.deepEqual(waits(), [{ k: "waiting", type: "segment", url: "https://cdn.com/video/7.mp4", ms: 5000 }]);
+  adapter.tick();
+  assert.equal(waits().length, 2); // every two seconds
+  send("downloadcompleted", { requestType: 1, request, context, response: { status: 200 } });
+  now += 9000;
+  adapter.tick();
+  assert.equal(waits().length, 2);
+});
+
 test("cancelled requests are not failures, and giving up is not one more failure", () => {
   const { notes, send } = setup();
   send("downloadfailed", { requestType: 1, request, context, error: { code: 7001 }, httpResponseCode: 0, aborted: false });
