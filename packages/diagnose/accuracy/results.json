@@ -1,7 +1,7 @@
 {
  "date": "2027-01-01",
  "package": "0.0.0",
- "chrome": "159.0.8154.58",
+ "chrome": "159.0.8154.112",
  "films": [
   "https://download.blender.org/ED/elephantsdream-480-h264-st-aac.mov",
   "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov"
@@ -58,8 +58,8 @@
   {
    "what": "Wi-Fi stays, but the internet behind it is gone",
    "runs": 10,
-   "right": 9,
-   "don't know": 1,
+   "right": 10,
+   "don't know": 0,
    "wrong": 0,
    "void": 0
   },
@@ -105,6 +105,86 @@
   },
   {
    "what": "One download fails, and the second try works",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "hls.js: pieces are missing (404)",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "hls.js: pieces are refused (403)",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "hls.js: the server fails (500 or 503)",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "hls.js: pieces arrive damaged",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "hls.js: the internet is too slow",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "hls.js: the device goes offline",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "hls.js: the internet behind the Wi-Fi is gone",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "hls.js: a live channel gets stuck",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "hls.js: nothing is wrong",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "hls.js: one download fails, and the second try works",
    "runs": 10,
    "right": 10,
    "don't know": 0,
@@ -234,6 +314,98 @@
   },
   {
    "fault": "missing",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 0,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 0,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 0,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 0,
+   "said": "server",
+   "because": "a piece of its sound arrived damaged",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 0,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 0,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 0,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "elephants",
+   "how": "hls.js live",
+   "round": 0,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 0,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 0,
+   "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
    "film": "tears",
    "how": "hls",
    "round": 1,
@@ -353,6 +525,98 @@
   },
   {
    "fault": "missing",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 1,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 1,
+   "said": "server",
+   "because": "the server refused to hand over a piece of it",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 1,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 1,
+   "said": "server",
+   "because": "a piece of its sound arrived damaged",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 1,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 1,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 1,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "tears",
+   "how": "hls.js live",
+   "round": 1,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 1,
+   "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 1,
+   "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
    "film": "elephants",
    "how": "dash",
    "round": 2,
@@ -366,7 +630,7 @@
    "how": "dash",
    "round": 2,
    "said": "server",
-   "because": "the server refused to hand over a piece of its sound",
+   "because": "the server refused to hand over a piece of it",
    "ok": true
   },
   {
@@ -472,6 +736,98 @@
   },
   {
    "fault": "missing",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 2,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 2,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 2,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 2,
+   "said": "server",
+   "because": "a piece of its sound arrived damaged",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 2,
+   "said": "slow",
+   "because": "a piece of it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 2,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 2,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "elephants",
+   "how": "hls.js live",
+   "round": 2,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "elephants",
+   "how": "hls.js live",
+   "round": 2,
+   "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 2,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
    "film": "tears",
    "how": "dash",
    "round": 3,
@@ -591,6 +947,98 @@
   },
   {
    "fault": "missing",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 3,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 3,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 3,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 3,
+   "said": "server",
+   "because": "a piece of its sound arrived damaged",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 3,
+   "said": "slow",
+   "because": "a piece of it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 3,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 3,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "tears",
+   "how": "hls.js live",
+   "round": 3,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "tears",
+   "how": "hls.js live",
+   "round": 3,
+   "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 3,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
    "film": "elephants",
    "how": "hls",
    "round": 4,
@@ -631,7 +1079,7 @@
    "how": "hls",
    "round": 4,
    "said": "slow",
-   "because": "the internet was too slow for it",
+   "because": "a piece of it arrived too slowly",
    "ok": true
   },
   {
@@ -704,6 +1152,98 @@
    "how": "hls",
    "round": 4,
    "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 4,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 4,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 4,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 4,
+   "said": "server",
+   "because": "a piece of its sound arrived damaged",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 4,
+   "said": "slow",
+   "because": "a piece of it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 4,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 4,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "elephants",
+   "how": "hls.js live",
+   "round": 4,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 4,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 4,
+   "habit": "jump",
    "said": null,
    "because": "The video didn’t freeze",
    "ok": true
@@ -829,6 +1369,98 @@
   },
   {
    "fault": "missing",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 5,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 5,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 5,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 5,
+   "said": "server",
+   "because": "a piece of its sound arrived damaged",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 5,
+   "said": "slow",
+   "because": "a piece of it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 5,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 5,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "tears",
+   "how": "hls.js live",
+   "round": 5,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 5,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 5,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
    "film": "elephants",
    "how": "dash",
    "round": 6,
@@ -942,6 +1574,98 @@
    "how": "dash",
    "round": 6,
    "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 6,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 6,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 6,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 6,
+   "said": "server",
+   "because": "a piece of its sound arrived damaged",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 6,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 6,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 6,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "elephants",
+   "how": "hls.js live",
+   "round": 6,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "elephants",
+   "how": "hls.js live",
+   "round": 6,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 6,
+   "habit": "watch",
    "said": null,
    "because": "The video didn’t freeze",
    "ok": true
@@ -1067,6 +1791,98 @@
   },
   {
    "fault": "missing",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 7,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 7,
+   "said": "server",
+   "because": "the server refused to hand over a piece of it",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 7,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 7,
+   "said": "server",
+   "because": "a piece of its sound arrived damaged",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 7,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 7,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 7,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "tears",
+   "how": "hls.js live",
+   "round": 7,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "tears",
+   "how": "hls.js live",
+   "round": 7,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 7,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
    "film": "elephants",
    "how": "hls",
    "round": 8,
@@ -1124,9 +1940,9 @@
    "film": "elephants",
    "how": "hls",
    "round": 8,
-   "said": "unknown",
-   "because": "The video froze and didn’t come back",
-   "ok": false
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
   },
   {
    "fault": "stale",
@@ -1135,6 +1951,9 @@
    "round": 8,
    "said": "stale",
    "because": "the live channel stopped sending new pieces",
+   "others": [
+    "slow"
+   ],
    "ok": true
   },
   {
@@ -1178,6 +1997,98 @@
    "fault": "hiccup",
    "film": "elephants",
    "how": "hls",
+   "round": 8,
+   "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 8,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 8,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 8,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 8,
+   "said": "server",
+   "because": "a piece of its sound arrived damaged",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 8,
+   "said": "slow",
+   "because": "a piece of it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 8,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 8,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "elephants",
+   "how": "hls.js live",
+   "round": 8,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "elephants",
+   "how": "hls.js",
+   "round": 8,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "elephants",
+   "how": "hls.js",
    "round": 8,
    "habit": "watch",
    "said": null,
@@ -1297,6 +2208,98 @@
    "fault": "hiccup",
    "film": "tears",
    "how": "hls",
+   "round": 9,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 9,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 9,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 9,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 9,
+   "said": "server",
+   "because": "a piece of it arrived damaged",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 9,
+   "said": "slow",
+   "because": "a piece of it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 9,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 9,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "tears",
+   "how": "hls.js live",
+   "round": 9,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "tears",
+   "how": "hls.js",
+   "round": 9,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "tears",
+   "how": "hls.js",
    "round": 9,
    "habit": "pause",
    "said": null,

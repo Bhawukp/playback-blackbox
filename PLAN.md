@@ -309,6 +309,7 @@ Lighthouse run on GitHub's machines (Actions, Measure), because a laptop on batt
 | Check, on GitHub's machine | Result | Target |
 |---|---|---|
 | Right answers on two unseen films | 129 of 130, one "we don't know", none wrong | none set |
+| The same, with hls.js added in Phase 6 | 230 of 230 | none set |
 | Lighthouse performance: home, Bug Zoo, docs | 100 | 90 or more |
 | Lighthouse performance: open report, inbox | 95, 97 | 90 or more |
 | Lighthouse accessibility, best practices, SEO | 100 (the inbox has SEO 60, because it is hidden from search engines on purpose) | 100 |

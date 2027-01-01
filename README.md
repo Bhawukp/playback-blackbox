@@ -45,8 +45,8 @@ recognise a lost connection and a video that arrives too slowly.
 
 ## How often is it right?
 
-**129 of 130 answers were right, one was "we don't know", and none was wrong.** We broke real films on a real server, made real reports in Chrome 159, and
-compared each answer with what was really broken (1 Jan 2027, [every run](./packages/diagnose/accuracy/results.json)).
+**In the last test, all 230 answers were right.** We broke real films on a real server, made real reports in Chrome 159, and compared each answer with
+what was really broken (1 Jan 2027, [every run](./packages/diagnose/accuracy/results.json)). The first rows are Shaka Player, unless they name another player.
 
 | What we broke | Right | We don't know | Wrong |
 |---|---|---|---|
@@ -56,16 +56,28 @@ compared each answer with what was really broken (1 Jan 2027, [every run](./pack
 | Pieces arrive damaged | 10 of 10 | 0 | 0 |
 | The internet is too slow | 10 of 10 | 0 | 0 |
 | The device goes offline | 10 of 10 | 0 | 0 |
-| Wi-Fi stays, but the internet behind it is gone | 9 of 10 | 1 | 0 |
+| Wi-Fi stays, but the internet behind it is gone | 10 of 10 | 0 | 0 |
 | A live channel gets stuck | 10 of 10 | 0 | 0 |
 | The copy protection licence fails | 10 of 10 | 0 | 0 |
 | Plain `<video>`: the internet is too slow | 10 of 10 | 0 | 0 |
 | Plain `<video>`: the internet is gone | 10 of 10 | 0 | 0 |
 | Nothing is wrong, and the viewer jumps, pauses or just watches | 10 of 10 | 0 | 0 |
 | One download fails, and the second try works | 10 of 10 | 0 | 0 |
+| hls.js: pieces are missing (404) | 10 of 10 | 0 | 0 |
+| hls.js: pieces are refused (403) | 10 of 10 | 0 | 0 |
+| hls.js: the server fails (500 or 503) | 10 of 10 | 0 | 0 |
+| hls.js: pieces arrive damaged | 10 of 10 | 0 | 0 |
+| hls.js: the internet is too slow | 10 of 10 | 0 | 0 |
+| hls.js: the device goes offline | 10 of 10 | 0 | 0 |
+| hls.js: the internet behind the Wi-Fi is gone | 10 of 10 | 0 | 0 |
+| hls.js: a live channel gets stuck | 10 of 10 | 0 | 0 |
+| hls.js: nothing is wrong | 10 of 10 | 0 | 0 |
+| hls.js: one download fails, and the second try works | 10 of 10 | 0 | 0 |
 
 - The two films, *Elephants Dream* and *Tears of Steel*, were not used to write or improve the rules.
-- This was the last of three runs with them. The first gave 124 of 128. Its weak spot, damaged pieces, was already known from our practice films, and was fixed with those.
+- Earlier runs with them, without hls.js, gave 124 of 128, then twice one "we don't know" and no wrong answer. Damaged pieces were the weak spot. That was
+  already known from our practice films, and was fixed with those.
+- All right doesn't mean always right: one of those cases was "we don't know" an hour earlier, with nearly the same rules.
 - It is a laboratory test: Chrome only, and one problem at a time. Real life mixes problems, so expect more "we don't know" there.
 - Repeat it with `npm run accuracy -- 10 final`, or on GitHub: Actions, Measure.
 
