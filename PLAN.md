@@ -290,9 +290,9 @@ load numbers of the real server. We also learn then whether the free plan includ
 ### Phase 5: Website and Bug Zoo
 **Build**
 - [x] Rebuild the prototype in Next.js, following section 2
-- [ ] Bring performance from 69 to 90 or more, using the steps in section 2
+- [x] Bring performance from 69 to 90 or more, using the steps in section 2
 - [x] Bug Zoo: a page of faults that anyone can trigger, each making a real report
-- [ ] Accuracy test: run each fault many times, on films not used while writing the rules. Publish right and wrong answers per rule
+- [x] Accuracy test: run each fault many times, on films not used while writing the rules. Publish right and wrong answers per rule
 - [x] Docs: install, modes, privacy, running your own server
 
 **Owner's part:** deploy to Vercel.
@@ -305,6 +305,17 @@ load numbers of the real server. We also learn then whether the free plan includ
 really broken. The practice films found these weaknesses, which are fixed: a lost connection and slow internet in a plain `<video>`, damaged pieces that the
 server sends as a success, a film that ends far too early, and a long wait after a jump. The published numbers come from two other films. Both that test and
 Lighthouse run on GitHub's machines (Actions, Measure), because a laptop on battery slows down and goes to sleep.
+
+| Check, on GitHub's machine | Result | Target |
+|---|---|---|
+| Right answers on two unseen films | 129 of 130, one "we don't know", none wrong | none set |
+| Lighthouse performance: home, Bug Zoo, docs | 100 | 90 or more |
+| Lighthouse performance: open report, inbox | 95, 97 | 90 or more |
+| Lighthouse accessibility, best practices, SEO | 100 (the inbox has SEO 60, because it is hidden from search engines on purpose) | 100 |
+| First load of the home page, before the 3D | 310 KB | 1 MB or less |
+
+The performance numbers are the middle one of three. The first visit to the home page and to a report gave 79, each time. The deployed site has to show whether
+that is only this machine warming up.
 
 ### Phase 6: Launch
 **Build**
@@ -341,3 +352,5 @@ Only the owner can change a locked decision. Write the change here.
 | 30 Dec 2026 | Plan locked | First version |
 | 30 Dec 2026 | Added the two halves: package and website | Owner's reminder that the package is the USP |
 | 30 Dec 2026 | Time per reading on a slowed processor: 0.2 ms became 1 ms | Measured 0.8 to 0.9 ms. Approved by the owner |
+| 1 Jan 2027 | Vercel, the phone test and the final Lighthouse check come at the very end | Owner's decision |
+| 1 Jan 2027 | **Waiting for the owner's approval:** Bug Zoo reports stay in the visitor's browser, and can't be shared by link | Strangers' reports would otherwise fill the owner's database |

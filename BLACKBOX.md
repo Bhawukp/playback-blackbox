@@ -29,7 +29,7 @@ shows the cause. Full technical design: [DESIGN.md](./DESIGN.md).
 - **No LinkedIn posts until the whole project is done.** Ask the owner to record a short screen capture at the end of
   each phase for the launch montage.
 - Commits use the owner's personal identity (`Bhawuk Pahuja <bhawukp@gmail.com>`, set per repo, not globally) and end with
-  `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+  `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` (or the Claude model that did the work). Changed by the owner on 1 Jan 2027.
 
 ### Environment notes
 - The owner now works on **Windows** (Git Bash). `.gitattributes` forces LF line endings; edit files with an editor.

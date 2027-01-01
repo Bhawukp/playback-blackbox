@@ -1,0 +1,1307 @@
+{
+ "date": "2027-01-01",
+ "package": "0.0.0",
+ "chrome": "159.0.8154.58",
+ "films": [
+  "https://download.blender.org/ED/elephantsdream-480-h264-st-aac.mov",
+  "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov"
+ ],
+ "rows": [
+  {
+   "what": "Pieces are missing (404)",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "Pieces are refused (403)",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "The server fails (500 or 503)",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "Pieces arrive damaged",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "The internet is too slow",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "The device goes offline",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "Wi-Fi stays, but the internet behind it is gone",
+   "runs": 10,
+   "right": 9,
+   "don't know": 1,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "A live channel gets stuck",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "The copy protection licence fails",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "Plain <video>: the internet is too slow",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "Plain <video>: the internet is gone",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "Nothing is wrong, and the viewer jumps, pauses or just watches",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  },
+  {
+   "what": "One download fails, and the second try works",
+   "runs": 10,
+   "right": 10,
+   "don't know": 0,
+   "wrong": 0,
+   "void": 0
+  }
+ ],
+ "runs": [
+  {
+   "fault": "missing",
+   "film": "elephants",
+   "how": "hls",
+   "round": 0,
+   "said": "server",
+   "because": "a piece of it is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "elephants",
+   "how": "hls",
+   "round": 0,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "elephants",
+   "how": "hls",
+   "round": 0,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "elephants",
+   "how": "hls",
+   "round": 0,
+   "said": "server",
+   "because": "the pieces that arrived couldn’t be played",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "hls",
+   "round": 0,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "elephants",
+   "how": "hls",
+   "round": 0,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "hls",
+   "round": 0,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "elephants",
+   "how": "live",
+   "round": 0,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "licence",
+   "film": "elephants",
+   "how": "locked",
+   "round": 0,
+   "said": "licence",
+   "because": "its copy protection licence was refused",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "plain",
+   "round": 0,
+   "said": "slow",
+   "because": "it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "plain",
+   "round": 0,
+   "said": "connection",
+   "because": "the connection to the video was lost",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "elephants",
+   "how": "hls",
+   "round": 0,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "elephants",
+   "how": "hls",
+   "round": 0,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "tears",
+   "how": "hls",
+   "round": 1,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "tears",
+   "how": "hls",
+   "round": 1,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "tears",
+   "how": "hls",
+   "round": 1,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "tears",
+   "how": "hls",
+   "round": 1,
+   "said": "server",
+   "because": "the pieces that arrived couldn’t be played",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "hls",
+   "round": 1,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "tears",
+   "how": "hls",
+   "round": 1,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "hls",
+   "round": 1,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "tears",
+   "how": "live",
+   "round": 1,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "licence",
+   "film": "tears",
+   "how": "locked",
+   "round": 1,
+   "said": "licence",
+   "because": "its copy protection licence was not accepted",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "plain",
+   "round": 1,
+   "said": "slow",
+   "because": "it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "plain",
+   "round": 1,
+   "said": "connection",
+   "because": "the connection to the video was lost",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "tears",
+   "how": "dash",
+   "round": 1,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "tears",
+   "how": "hls",
+   "round": 1,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "elephants",
+   "how": "dash",
+   "round": 2,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "elephants",
+   "how": "dash",
+   "round": 2,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "elephants",
+   "how": "dash",
+   "round": 2,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "elephants",
+   "how": "dash",
+   "round": 2,
+   "said": "server",
+   "because": "the pieces that arrived couldn’t be played",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "dash",
+   "round": 2,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "elephants",
+   "how": "dash",
+   "round": 2,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "dash",
+   "round": 2,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "elephants",
+   "how": "live",
+   "round": 2,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "licence",
+   "film": "elephants",
+   "how": "locked",
+   "round": 2,
+   "said": "licence",
+   "because": "its copy protection licence didn’t arrive",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "plain",
+   "round": 2,
+   "said": "slow",
+   "because": "it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "plain",
+   "round": 2,
+   "said": "connection",
+   "because": "the connection to the video was lost",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "elephants",
+   "how": "live",
+   "round": 2,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "elephants",
+   "how": "dash",
+   "round": 2,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "tears",
+   "how": "dash",
+   "round": 3,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "tears",
+   "how": "dash",
+   "round": 3,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "tears",
+   "how": "dash",
+   "round": 3,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "tears",
+   "how": "dash",
+   "round": 3,
+   "said": "server",
+   "because": "the pieces that arrived couldn’t be played",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "dash",
+   "round": 3,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "tears",
+   "how": "dash",
+   "round": 3,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "dash",
+   "round": 3,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "tears",
+   "how": "live",
+   "round": 3,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "licence",
+   "film": "tears",
+   "how": "locked",
+   "round": 3,
+   "said": "licence",
+   "because": "its copy protection licence was not accepted",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "plain",
+   "round": 3,
+   "said": "slow",
+   "because": "it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "plain",
+   "round": 3,
+   "said": "connection",
+   "because": "the connection to the video was lost",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "tears",
+   "how": "locked",
+   "round": 3,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "tears",
+   "how": "dash",
+   "round": 3,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "elephants",
+   "how": "hls",
+   "round": 4,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "elephants",
+   "how": "hls",
+   "round": 4,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "elephants",
+   "how": "hls",
+   "round": 4,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "elephants",
+   "how": "hls",
+   "round": 4,
+   "said": "server",
+   "because": "the pieces that arrived couldn’t be played",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "hls",
+   "round": 4,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "elephants",
+   "how": "hls",
+   "round": 4,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "hls",
+   "round": 4,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "elephants",
+   "how": "live",
+   "round": 4,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "licence",
+   "film": "elephants",
+   "how": "locked",
+   "round": 4,
+   "said": "licence",
+   "because": "its copy protection licence was refused",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "plain",
+   "round": 4,
+   "said": "slow",
+   "because": "it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "plain",
+   "round": 4,
+   "said": "connection",
+   "because": "the connection to the video was lost",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "elephants",
+   "how": "plain",
+   "round": 4,
+   "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "elephants",
+   "how": "hls",
+   "round": 4,
+   "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "tears",
+   "how": "hls",
+   "round": 5,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "tears",
+   "how": "hls",
+   "round": 5,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "tears",
+   "how": "hls",
+   "round": 5,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "tears",
+   "how": "hls",
+   "round": 5,
+   "said": "server",
+   "because": "the pieces that arrived couldn’t be played",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "hls",
+   "round": 5,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "tears",
+   "how": "hls",
+   "round": 5,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "hls",
+   "round": 5,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "tears",
+   "how": "live",
+   "round": 5,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "licence",
+   "film": "tears",
+   "how": "locked",
+   "round": 5,
+   "said": "licence",
+   "because": "its copy protection licence was not accepted",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "plain",
+   "round": 5,
+   "said": "slow",
+   "because": "it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "plain",
+   "round": 5,
+   "said": "connection",
+   "because": "the connection to the video was lost",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "tears",
+   "how": "hls",
+   "round": 5,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "tears",
+   "how": "hls",
+   "round": 5,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "elephants",
+   "how": "dash",
+   "round": 6,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "elephants",
+   "how": "dash",
+   "round": 6,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "elephants",
+   "how": "dash",
+   "round": 6,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "elephants",
+   "how": "dash",
+   "round": 6,
+   "said": "server",
+   "because": "the pieces that arrived couldn’t be played",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "dash",
+   "round": 6,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "elephants",
+   "how": "dash",
+   "round": 6,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "dash",
+   "round": 6,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "elephants",
+   "how": "live",
+   "round": 6,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "licence",
+   "film": "elephants",
+   "how": "locked",
+   "round": 6,
+   "said": "licence",
+   "because": "its copy protection licence was refused",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "plain",
+   "round": 6,
+   "said": "slow",
+   "because": "it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "plain",
+   "round": 6,
+   "said": "connection",
+   "because": "the connection to the video was lost",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "elephants",
+   "how": "dash",
+   "round": 6,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "elephants",
+   "how": "dash",
+   "round": 6,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "tears",
+   "how": "dash",
+   "round": 7,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "tears",
+   "how": "dash",
+   "round": 7,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "tears",
+   "how": "dash",
+   "round": 7,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "tears",
+   "how": "dash",
+   "round": 7,
+   "said": "server",
+   "because": "the pieces that arrived couldn’t be played",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "dash",
+   "round": 7,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "tears",
+   "how": "dash",
+   "round": 7,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "dash",
+   "round": 7,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "tears",
+   "how": "live",
+   "round": 7,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "licence",
+   "film": "tears",
+   "how": "locked",
+   "round": 7,
+   "said": "licence",
+   "because": "its copy protection licence was refused",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "plain",
+   "round": 7,
+   "said": "slow",
+   "because": "it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "plain",
+   "round": 7,
+   "said": "connection",
+   "because": "the connection to the video was lost",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "tears",
+   "how": "live",
+   "round": 7,
+   "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "tears",
+   "how": "dash",
+   "round": 7,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "elephants",
+   "how": "hls",
+   "round": 8,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "elephants",
+   "how": "hls",
+   "round": 8,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "elephants",
+   "how": "hls",
+   "round": 8,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "elephants",
+   "how": "hls",
+   "round": 8,
+   "said": "server",
+   "because": "the pieces that arrived couldn’t be played",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "hls",
+   "round": 8,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "elephants",
+   "how": "hls",
+   "round": 8,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "hls",
+   "round": 8,
+   "said": "unknown",
+   "because": "The video froze and didn’t come back",
+   "ok": false
+  },
+  {
+   "fault": "stale",
+   "film": "elephants",
+   "how": "live",
+   "round": 8,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "licence",
+   "film": "elephants",
+   "how": "locked",
+   "round": 8,
+   "said": "licence",
+   "because": "its copy protection licence was not accepted",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "elephants",
+   "how": "plain",
+   "round": 8,
+   "said": "slow",
+   "because": "it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "elephants",
+   "how": "plain",
+   "round": 8,
+   "said": "connection",
+   "because": "the connection to the video was lost",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "elephants",
+   "how": "locked",
+   "round": 8,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "elephants",
+   "how": "hls",
+   "round": 8,
+   "habit": "watch",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "missing",
+   "film": "tears",
+   "how": "hls",
+   "round": 9,
+   "said": "server",
+   "because": "a piece of its sound is missing on the server",
+   "ok": true
+  },
+  {
+   "fault": "refused",
+   "film": "tears",
+   "how": "hls",
+   "round": 9,
+   "said": "server",
+   "because": "the server refused to hand over a piece of its sound",
+   "ok": true
+  },
+  {
+   "fault": "failing",
+   "film": "tears",
+   "how": "hls",
+   "round": 9,
+   "said": "server",
+   "because": "the server failed",
+   "ok": true
+  },
+  {
+   "fault": "damaged",
+   "film": "tears",
+   "how": "hls",
+   "round": 9,
+   "said": "server",
+   "because": "the pieces that arrived couldn’t be played",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "hls",
+   "round": 9,
+   "said": "slow",
+   "because": "the internet was too slow for it",
+   "ok": true
+  },
+  {
+   "fault": "offline",
+   "film": "tears",
+   "how": "hls",
+   "round": 9,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "hls",
+   "round": 9,
+   "said": "connection",
+   "because": "the internet connection was lost",
+   "ok": true
+  },
+  {
+   "fault": "stale",
+   "film": "tears",
+   "how": "live",
+   "round": 9,
+   "said": "stale",
+   "because": "the live channel stopped sending new pieces",
+   "ok": true
+  },
+  {
+   "fault": "licence",
+   "film": "tears",
+   "how": "locked",
+   "round": 9,
+   "said": "licence",
+   "because": "its copy protection licence was refused",
+   "ok": true
+  },
+  {
+   "fault": "slow",
+   "film": "tears",
+   "how": "plain",
+   "round": 9,
+   "said": "slow",
+   "because": "it arrived too slowly",
+   "ok": true
+  },
+  {
+   "fault": "cut",
+   "film": "tears",
+   "how": "plain",
+   "round": 9,
+   "said": "connection",
+   "because": "the connection to the video was lost",
+   "ok": true
+  },
+  {
+   "fault": "healthy",
+   "film": "tears",
+   "how": "plain",
+   "round": 9,
+   "habit": "jump",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  },
+  {
+   "fault": "hiccup",
+   "film": "tears",
+   "how": "hls",
+   "round": 9,
+   "habit": "pause",
+   "said": null,
+   "because": "The video didn’t freeze",
+   "ok": true
+  }
+ ]
+}

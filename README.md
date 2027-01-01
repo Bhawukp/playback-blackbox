@@ -43,6 +43,32 @@ box.report();       // from your "Report a problem" button
 If none of them fits, it says "we don't know", and shows what it ruled out. A plain `<video>` hides its downloads, so there it can only
 recognise a lost connection and a video that arrives too slowly.
 
+## How often is it right?
+
+**129 of 130 answers were right, one was "we don't know", and none was wrong.** We broke real films on a real server, made real reports in Chrome 159, and
+compared each answer with what was really broken (1 Jan 2027, [every run](./packages/diagnose/accuracy/results.json)).
+
+| What we broke | Right | We don't know | Wrong |
+|---|---|---|---|
+| Pieces are missing (404) | 10 of 10 | 0 | 0 |
+| Pieces are refused (403) | 10 of 10 | 0 | 0 |
+| The server fails (500 or 503) | 10 of 10 | 0 | 0 |
+| Pieces arrive damaged | 10 of 10 | 0 | 0 |
+| The internet is too slow | 10 of 10 | 0 | 0 |
+| The device goes offline | 10 of 10 | 0 | 0 |
+| Wi-Fi stays, but the internet behind it is gone | 9 of 10 | 1 | 0 |
+| A live channel gets stuck | 10 of 10 | 0 | 0 |
+| The copy protection licence fails | 10 of 10 | 0 | 0 |
+| Plain `<video>`: the internet is too slow | 10 of 10 | 0 | 0 |
+| Plain `<video>`: the internet is gone | 10 of 10 | 0 | 0 |
+| Nothing is wrong, and the viewer jumps, pauses or just watches | 10 of 10 | 0 | 0 |
+| One download fails, and the second try works | 10 of 10 | 0 | 0 |
+
+- The two films, *Elephants Dream* and *Tears of Steel*, were not used to write or improve the rules.
+- This was the last of three runs with them. The first gave 124 of 128. Its weak spot, damaged pieces, was already known from our practice films, and was fixed with those.
+- It is a laboratory test: Chrome only, and one problem at a time. Real life mixes problems, so expect more "we don't know" there.
+- Repeat it with `npm run accuracy -- 10 final`, or on GitHub: Actions, Measure.
+
 ## Your own server
 
 Reports go to a small server on your own free Cloudflare account. [The guide](./apps/server/README.md) has every command and takes about ten
@@ -84,6 +110,9 @@ npm run lint
 3. Deploy. Environment variables are optional: with [these two](./apps/server/README.md#use-it), the test page sends to your server instead of saving a file.
 
 ## Credits
+
+Accuracy test: [Elephants Dream](https://orange.blender.org), [Big Buck Bunny](https://peach.blender.org), [Sintel](https://durian.blender.org) and
+[Tears of Steel](https://mango.blender.org) by Blender Foundation. They are downloaded for the test, and aren't in this repo.
 
 Film frames and clips: [Spring](https://studio.blender.org/films/spring/) by Blender Foundation,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped and shortened.
