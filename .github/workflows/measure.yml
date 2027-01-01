@@ -22,7 +22,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # The ffmpeg of this machine (8.0) makes an encrypted film that Chrome refuses. 9.1 doesn't.
+      - run: |
+          mkdir "$RUNNER_TEMP/ffmpeg"
+          curl -sSfL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/ffmpeg"
+          echo "$RUNNER_TEMP/ffmpeg/bin" >> "$GITHUB_PATH"
       - run: npm run accuracy -- $WHAT
         env:
           WHAT: ${{ inputs.accuracy }}

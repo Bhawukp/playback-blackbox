@@ -41,8 +41,8 @@ export interface Facts {
   ranOut: boolean;
 }
 
-/** Shaka's errors for a piece that the browser refused (3014, 3015), a video that it couldn't show (3016), and a piece that can't be converted (3018). */
-const REJECTED = [3014, 3015, 3016, 3018];
+/** Shaka's errors for a piece that the browser refused (3014) or that couldn't be converted (3018). Others, such as 3016, can also be the device's fault. */
+const REJECTED = [3014, 3018];
 const LOOK_BACK_MS = 60_000;
 const AROUND_MS = 12_000;
 const NEARLY_EMPTY_S = 2.5;
@@ -82,7 +82,7 @@ export function gather(all: readonly Note[], story: Story): Facts {
     needs: number(notes.findLast((n) => n.k === "abr" && isNumber(n.br) && n.br > 0)?.br),
     speed: speedOf(notes, arrived, from),
     waiting: waitingOf(notes, from),
-    rejected: notes.find((n) => n.k === "error" && n.t > from - LOOK_BACK_MS && (n.from === "shaka" ? REJECTED : [3]).includes(n.code as number)) ?? null,
+    rejected: notes.find((n) => n.k === "error" && n.t > from - LOOK_BACK_MS && n.from === "shaka" && REJECTED.includes(n.code as number)) ?? null,
     useless: uselessOf(notes, arrived, readings, from),
     inVain: seesDownloads ? [] : inVainOf(notes, readings, from),
     supply: supplyOf(notes, readings, from),
